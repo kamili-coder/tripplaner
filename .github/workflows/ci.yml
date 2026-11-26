@@ -22,7 +22,9 @@ jobs:
       - run: npx astro sync
       - run: npm run lint
       - run: npm run lint:ui
-      - run: npm test
+      - run: npm test -- --reporter=default --reporter=json --outputFile="$RUNNER_TEMP/unit-report.json"
+      - name: Test floor (unit)
+        run: node scripts/check-test-floor.mjs unit "$RUNNER_TEMP/unit-report.json"
       - run: npx astro check
       - run: npm run build
         env:
@@ -49,7 +51,9 @@ jobs:
           supabase start -x studio,imgproxy,mailpit,edge-runtime,logflare,vector,realtime,storage-api,postgres-meta,supavisor
           supabase status -o env | grep -E '^(API_URL|ANON_KEY)=' > supabase.env
       - name: Run DB integration tests
-        run: npm run test:db
+        run: npm run test:db -- --reporter=default --reporter=json --outputFile="$RUNNER_TEMP/db-report.json"
+      - name: Test floor (db)
+        run: node scripts/check-test-floor.mjs db "$RUNNER_TEMP/db-report.json"
       - name: Configure secrets for build and preview
         run: |
           source supabase.env

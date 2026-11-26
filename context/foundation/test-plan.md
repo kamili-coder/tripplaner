@@ -74,7 +74,7 @@ orchestrator updates Status as artifacts appear on disk.
 | 1   | Test runner + Gemini boundary  | Set up the test runner; prove Gemini failures end in a clear error, not a silent break   | #1                      | integration (stubbed Gemini client) | complete    | context/changes/testing-gemini-boundary/           |
 | 2   | Plan persistence               | Prove an accepted plan lands in the database whole and is never overwritten              | #2                      | integration (local Supabase)        | complete    | context/changes/testing-plan-persistence/          |
 | 3   | Data isolation, auth and abuse | Prove account B cannot touch account A's plans, routes are protected, input is validated | #3, #4, #5              | integration, extended smoke         | complete    | context/changes/testing-data-isolation-auth-abuse/ |
-| 4   | Quality-gates wiring           | Lock the floor: tests in CI and pre-commit, secret check on the bundle                   | #6 + hardening of #1–#5 | gates                               | not started | —                                                  |
+| 4   | Quality-gates wiring           | Lock the floor: tests in CI and pre-commit, secret check on the bundle                   | #6 + hardening of #1–#5 | gates                               | change opened | context/changes/testing-quality-gates-wiring/ |
 
 An AI-native layer is deliberately not included: deterministic tests give
 enough signal for these risks, and a vision model would add none.
