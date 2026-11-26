@@ -305,12 +305,12 @@ None. No data or runtime behavior changes. Anyone adding or removing tests must 
 
 #### Automated
 
-- [x] 4.1 A commit staging only a `src/lib/services/gemini.ts` edit runs the related Gemini tests (observe in hook output), then is reverted
-- [x] 4.2 A commit staging a docs-only change still succeeds (no related tests)
-- [x] 4.3 Prettier passes on edited markdown/JSON: `npx prettier --check context/foundation/test-plan.md package.json`
-- [x] 4.4 Full unit suite still passes: `npm test`
+- [x] 4.1 A commit staging only a `src/lib/services/gemini.ts` edit runs the related Gemini tests (observe in hook output), then is reverted — dc01177
+- [x] 4.2 A commit staging a docs-only change still succeeds (no related tests) — dc01177
+- [x] 4.3 Prettier passes on edited markdown/JSON: `npx prettier --check context/foundation/test-plan.md package.json` — dc01177
+- [x] 4.4 Full unit suite still passes: `npm test` — dc01177
 
 #### Manual
 
-- [x] 4.5 Hook latency on a normal commit is acceptable (a few seconds)
-- [x] 4.6 test-plan §3, §5, §6 read correctly and match what shipped
+- [x] 4.5 Hook latency on a normal commit is acceptable (a few seconds) — dc01177
+- [x] 4.6 test-plan §3, §5, §6 read correctly and match what shipped — dc01177
