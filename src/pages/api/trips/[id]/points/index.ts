@@ -1,16 +1,13 @@
 import { z } from "zod";
 import type { APIRoute } from "astro";
 import { reportError } from "@/lib/logger";
+import { json } from "@/lib/api-response";
 import { createClient } from "@/lib/supabase";
 import { addPointRequestSchema, emptyToNull, MAX_POINTS_PER_DAY } from "@/lib/services/itinerary-schema";
 
 export const prerender = false;
 
 const paramsSchema = z.object({ id: z.uuid() });
-
-function json(body: unknown, status: number): Response {
-  return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
-}
 
 export const POST: APIRoute = async (context) => {
   if (!context.locals.user) {
@@ -61,10 +58,13 @@ export const POST: APIRoute = async (context) => {
     }
 
     if (dayNumber > trip.day_count) {
-      return json({ error: "invalid_input" }, 400);
+      return json({ error: "invalid_day" }, 400);
     }
 
     // A day holds at most 20 points, so reading them all to find the next position stays cheap.
+    // Best-effort under concurrent adds: order_index (max + 1) and the 20-per-day cap are not enforced by the
+    // database (no uniqueness constraint), so two simultaneous adds can share an index or exceed the cap.
+    // Accepted for the MVP; the list breaks order_index ties by created_at so the display order stays stable.
     const { data: existing, error: existingError } = await supabase
       .from("trip_points")
       .select("order_index")
@@ -81,7 +81,7 @@ export const POST: APIRoute = async (context) => {
     }
 
     if (existing.length >= MAX_POINTS_PER_DAY) {
-      return json({ error: "invalid_input" }, 400);
+      return json({ error: "day_full" }, 400);
     }
 
     const nextIndex = existing.reduce((max, point) => Math.max(max, point.order_index), -1) + 1;

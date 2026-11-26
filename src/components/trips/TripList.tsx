@@ -43,7 +43,10 @@ const editKey = (pointId: string) => `edit-${pointId}`;
  * The API returns points unordered; they are ordered within each day here.
  */
 function daysForTrip(trip: TripWithPoints): DayWithPoints<TripPoint>[] {
-  const sorted = [...trip.trip_points].sort((a, b) => a.day_number - b.day_number || a.order_index - b.order_index);
+  // Ties on order_index (possible after concurrent adds) fall back to creation time, so the order is stable.
+  const sorted = [...trip.trip_points].sort(
+    (a, b) => a.day_number - b.day_number || a.order_index - b.order_index || a.created_at.localeCompare(b.created_at),
+  );
   return Array.from({ length: trip.day_count }, (_, index) => ({
     day_number: index + 1,
     points: sorted.filter((point) => point.day_number === index + 1),
@@ -185,6 +188,8 @@ function TripItem({
   const { deleteTrip, deletePoint, addPoint, editPoint } = useTripMutations();
   const days = daysForTrip(trip);
   const panelId = `trip-${trip.id}-points`;
+  // One request at a time per trip: while a form is being sent or a delete is in flight, nothing else can start.
+  const busy = formPending || pendingTarget !== null;
 
   useEffect(() => {
     if (form !== null || focusAfterClose.current === null) return;
@@ -193,6 +198,7 @@ function TripItem({
   }, [form]);
 
   function openForm(next: OpenForm) {
+    if (busy) return;
     setFormError(null);
     setForm(next);
   }
@@ -232,6 +238,7 @@ function TripItem({
     deletedMessage: string,
     dayNumber?: number,
   ) {
+    if (busy) return;
     setPendingTarget(target);
     setErrors(({ [target]: _cleared, ...rest }) => rest);
     const result = await request;
@@ -339,6 +346,7 @@ function TripItem({
                   variant="ghost"
                   size="sm"
                   aria-label={`Edit ${point.name}`}
+                  disabled={busy}
                   onClick={() => {
                     openForm({ kind: "edit", pointId: point.id });
                   }}
@@ -350,6 +358,7 @@ function TripItem({
                   label="Delete"
                   confirmLabel={`Delete ${point.name}`}
                   pending={pendingTarget === point.id}
+                  disabled={busy}
                   error={errors[point.id]}
                   onConfirm={() => {
                     void runDelete(point.id, deletePoint(trip.id, point.id), "Place deleted", point.day_number);
@@ -385,15 +394,16 @@ function TripItem({
                   </div>
                 );
               }
+              const dayFull = day.points.length >= MAX_POINTS_PER_DAY;
               return (
-                <div className="mt-3">
+                <div className="mt-3 flex flex-wrap items-center gap-3">
                   <Button
                     ref={registerTrigger(key)}
                     type="button"
                     variant="outline"
                     size="sm"
                     aria-label={`Add place to day ${day.day_number}`}
-                    disabled={day.points.length >= MAX_POINTS_PER_DAY}
+                    disabled={dayFull || busy}
                     onClick={() => {
                       openForm({ kind: "add", dayNumber: day.day_number });
                     }}
@@ -401,6 +411,9 @@ function TripItem({
                     <Plus aria-hidden="true" className="size-4" />
                     Add place
                   </Button>
+                  {dayFull && (
+                    <span className="text-muted-foreground text-sm">Day is full ({MAX_POINTS_PER_DAY} places)</span>
+                  )}
                 </div>
               );
             }}
@@ -410,6 +423,7 @@ function TripItem({
               label="Delete trip"
               confirmLabel={`Delete trip ${trip.city}`}
               pending={pendingTarget === TRIP_TARGET}
+              disabled={busy}
               error={errors[TRIP_TARGET]}
               onConfirm={() => {
                 void runDelete(TRIP_TARGET, deleteTrip(trip.id), "Trip deleted");

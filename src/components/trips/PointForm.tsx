@@ -17,7 +17,7 @@ interface Props {
   initial?: { name: string; description: string | null };
   /** Text of the submit button, e.g. "Add place" or "Save". */
   submitLabel: string;
-  /** The request is in flight: the controls are disabled and a spinner shows. */
+  /** The request is in flight: the fields are read-only (so focus stays), the buttons disabled, a spinner shows. */
   pending: boolean;
   /** Failure message from the last attempt; the form stays open so the user can retry or cancel. */
   error?: string | null;
@@ -77,7 +77,7 @@ export default function PointForm({ initial, submitLabel, pending, error = null,
           name="name"
           value={name}
           maxLength={MAX_POINT_NAME_LENGTH}
-          disabled={pending}
+          readOnly={pending}
           autoComplete="off"
           aria-invalid={nameError ? true : undefined}
           aria-describedby={nameError ? nameErrorId : undefined}
@@ -100,7 +100,7 @@ export default function PointForm({ initial, submitLabel, pending, error = null,
           name="description"
           value={description}
           maxLength={MAX_POINT_DESCRIPTION_LENGTH}
-          disabled={pending}
+          readOnly={pending}
           onChange={(event) => {
             setDescription(event.target.value);
           }}

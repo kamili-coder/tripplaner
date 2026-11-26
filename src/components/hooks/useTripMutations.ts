@@ -14,6 +14,9 @@ export interface UseTripMutationsResult {
 
 const ALREADY_REMOVED = "That item was already removed.";
 const INVALID_POINT = "Check the name and description.";
+const POINT_GONE = "This place or trip no longer exists. Refresh the page.";
+const DAY_FULL = "This day already has 20 places.";
+const INVALID_DAY = "That day does not exist in this trip.";
 
 function failure(error: string, sessionExpired = false): MutationResult {
   return { ok: false, error, sessionExpired };
@@ -38,11 +41,23 @@ async function sendDelete(url: string, what: string): Promise<MutationResult> {
   }
 }
 
+/** Reads the generic `error` code of a failure body; anything unreadable is `invalid_input`. */
+async function errorCode(response: Response): Promise<string> {
+  try {
+    const body = (await response.json()) as { error?: unknown };
+    return typeof body.error === "string" ? body.error : "invalid_input";
+  } catch {
+    return "invalid_input";
+  }
+}
+
 /**
- * Sends a JSON body and maps the outcome. 400 means the server rejected the name/description (it is the
- * authority on the limits), so it reads as a field-level message; 404 means the trip or place is already gone.
+ * Sends a JSON body and maps the outcome. 400 means the server rejected the request (it is the authority on
+ * the limits): `day_full` / `invalid_day` get their own message, anything else reads as a field-level message.
+ * 404 means the trip or place is already gone: unlike a delete that is an error, so the form stays open
+ * and the user's text is kept.
  */
-async function sendPointBody(
+export async function sendPointBody(
   method: "POST" | "PATCH",
   url: string,
   body: unknown,
@@ -56,8 +71,13 @@ async function sendPointBody(
     });
     if (response.redirected) return failureMessage(401, what);
     if (response.ok) return { ok: true };
-    if (response.status === 400) return failure(INVALID_POINT);
-    if (response.status === 404) return { ok: true, notice: ALREADY_REMOVED };
+    if (response.status === 400) {
+      const code = await errorCode(response);
+      if (code === "day_full") return failure(DAY_FULL);
+      if (code === "invalid_day") return failure(INVALID_DAY);
+      return failure(INVALID_POINT);
+    }
+    if (response.status === 404) return failure(POINT_GONE);
     return failureMessage(response.status, what);
   } catch {
     return failure("Network error. Check your connection and try again.");

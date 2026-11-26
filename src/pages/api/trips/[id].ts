@@ -1,15 +1,12 @@
 import { z } from "zod";
 import type { APIRoute } from "astro";
 import { reportError } from "@/lib/logger";
+import { json } from "@/lib/api-response";
 import { createClient } from "@/lib/supabase";
 
 export const prerender = false;
 
 const paramsSchema = z.object({ id: z.uuid() });
-
-function json(body: unknown, status: number): Response {
-  return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
-}
 
 export const DELETE: APIRoute = async (context) => {
   if (!context.locals.user) {

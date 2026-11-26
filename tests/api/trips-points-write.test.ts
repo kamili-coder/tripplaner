@@ -312,7 +312,7 @@ describe("what POST /api/trips/:id/points asks Supabase for", () => {
     ]);
   });
 
-  it("returns 400 invalid_input for a day beyond the trip's day_count, without inserting", async () => {
+  it("returns 400 invalid_day for a day beyond the trip's day_count, without inserting", async () => {
     const fake = fakeSupabase([tripRow]);
     const routes = await loadRoutes(() => fake.client);
 
@@ -321,11 +321,11 @@ describe("what POST /api/trips/:id/points asks Supabase for", () => {
     );
 
     expect(response.status).toBe(400);
-    expect(await response.json()).toEqual({ error: "invalid_input" });
+    expect(await response.json()).toEqual({ error: "invalid_day" });
     expect(fake.calls.some(([method]) => method === "insert")).toBe(false);
   });
 
-  it("accepts the 20th point on a day and rejects the 21st with 400 invalid_input", async () => {
+  it("accepts the 20th point on a day and rejects the 21st with 400 day_full", async () => {
     const full = Array.from({ length: 20 }, (_, index) => ({ order_index: index }));
     const nineteen = full.slice(0, 19);
 
@@ -342,7 +342,7 @@ describe("what POST /api/trips/:id/points asks Supabase for", () => {
       makeContext({ method: "POST", params: { id: tripId }, body: { day_number: 1, name: "A" } }),
     );
     expect(rejected.status).toBe(400);
-    expect(await rejected.json()).toEqual({ error: "invalid_input" });
+    expect(await rejected.json()).toEqual({ error: "day_full" });
     expect(fullFake.calls.some(([method]) => method === "insert")).toBe(false);
   });
 });

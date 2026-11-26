@@ -10,6 +10,8 @@ interface Props {
   confirmLabel: string;
   /** The delete request is in flight: both buttons are disabled and a spinner shows. */
   pending: boolean;
+  /** Another request is in flight nearby: the trigger and the confirm button are disabled (Cancel stays usable). */
+  disabled?: boolean;
   /** Failure message from the last attempt; the control stays open so the user can retry or cancel. */
   error?: string | null;
   onConfirm: () => void;
@@ -19,7 +21,14 @@ interface Props {
  * Inline two-step delete: a "Delete" button that is replaced in place by "Are you sure? Delete / Cancel".
  * Escape cancels, and focus stays inside the control (Cancel on open, the first button again on cancel).
  */
-export default function ConfirmDelete({ label, confirmLabel, pending, error = null, onConfirm }: Props) {
+export default function ConfirmDelete({
+  label,
+  confirmLabel,
+  pending,
+  disabled = false,
+  error = null,
+  onConfirm,
+}: Props) {
   const [confirming, setConfirming] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
@@ -45,6 +54,7 @@ export default function ConfirmDelete({ label, confirmLabel, pending, error = nu
         variant="ghost"
         size="sm"
         aria-label={confirmLabel}
+        disabled={disabled}
         onClick={() => {
           setOpen(true);
         }}
@@ -58,7 +68,7 @@ export default function ConfirmDelete({ label, confirmLabel, pending, error = nu
   return (
     <div
       role="group"
-      aria-label={confirmLabel}
+      aria-label={`Confirm: ${confirmLabel}`}
       className="flex flex-wrap items-center gap-2"
       onKeyDown={(event) => {
         if (event.key === "Escape" && !pending) {
@@ -73,7 +83,7 @@ export default function ConfirmDelete({ label, confirmLabel, pending, error = nu
         variant="destructive"
         size="sm"
         aria-label={confirmLabel}
-        disabled={pending}
+        disabled={pending || disabled}
         onClick={onConfirm}
       >
         {pending ? <Spinner /> : <Trash2 aria-hidden="true" className="size-4" />}

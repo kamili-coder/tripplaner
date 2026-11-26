@@ -125,6 +125,7 @@ describe("POST /api/trips/:id/points and PATCH /points/:pointId against local Su
     });
 
     expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({ error: "invalid_day" });
     await expectSeedUntouched();
   });
 
@@ -155,6 +156,7 @@ describe("POST /api/trips/:id/points and PATCH /points/:pointId against local Su
     });
 
     expect(twentyFirst.status).toBe(400);
+    expect(await twentyFirst.json()).toEqual({ error: "day_full" });
     const day1 = (await readPoints(a.id)).filter((point) => point.day_number === 1);
     expect(day1).toHaveLength(20);
     expect(day1.some((point) => point.name === "Twenty first")).toBe(false);

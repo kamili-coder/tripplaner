@@ -50,7 +50,7 @@ test.describe("delete a place and a trip", () => {
 
     // Delete is a two-step control: the first click only asks "Are you sure?".
     await trip.getByRole("button", { name: `Delete ${stop1}`, exact: true }).click();
-    const confirm = trip.getByRole("group", { name: `Delete ${stop1}` });
+    const confirm = trip.getByRole("group", { name: `Confirm: Delete ${stop1}` });
     await expect(confirm.getByText("Are you sure?")).toBeVisible();
     const deleted = deleteResponse(page);
     await confirm.getByRole("button", { name: `Delete ${stop1}`, exact: true }).click();
@@ -72,7 +72,7 @@ test.describe("delete a place and a trip", () => {
     // Deleting the last point of day 1 leaves the day on screen, empty.
     await trip.getByRole("button", { name: `Delete ${stop2}`, exact: true }).click();
     await trip
-      .getByRole("group", { name: `Delete ${stop2}` })
+      .getByRole("group", { name: `Confirm: Delete ${stop2}` })
       .getByRole("button", { name: `Delete ${stop2}`, exact: true })
       .click();
     await expect(trip.getByText(stop2)).toHaveCount(0);
@@ -87,7 +87,7 @@ test.describe("delete a place and a trip", () => {
     const stop = `${city} day 2 stop 1`;
 
     await trip.getByRole("button", { name: `Delete ${stop}`, exact: true }).click();
-    const confirm = trip.getByRole("group", { name: `Delete ${stop}` });
+    const confirm = trip.getByRole("group", { name: `Confirm: Delete ${stop}` });
     await confirm.getByRole("button", { name: "Cancel" }).click();
 
     // The control collapses back to a single Delete button and nothing was sent.
@@ -105,12 +105,50 @@ test.describe("delete a place and a trip", () => {
     expect((await readTripsByCity(request, city))[0].trip_points).toHaveLength(4);
   });
 
+  test("while a delete is in flight every other edit control of the trip is disabled", async ({ page, request }) => {
+    const trip = await saveTrip(page, city);
+    const stop1 = `${city} day 1 stop 1`;
+    const stop2 = `${city} day 1 stop 2`;
+
+    // Hold the DELETE response so the pending state can be observed.
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route(
+      (url) => url.pathname.startsWith("/api/trips/") && url.pathname.includes("/points/"),
+      async (route) => {
+        if (route.request().method() !== "DELETE") return route.fallback();
+        await gate;
+        await route.fallback();
+      },
+    );
+
+    await trip.getByRole("button", { name: `Delete ${stop1}`, exact: true }).click();
+    const deleted = deleteResponse(page);
+    await trip
+      .getByRole("group", { name: `Confirm: Delete ${stop1}` })
+      .getByRole("button", { name: `Delete ${stop1}`, exact: true })
+      .click();
+
+    await expect(trip.getByRole("button", { name: `Edit ${stop2}`, exact: true })).toBeDisabled();
+    await expect(trip.getByRole("button", { name: "Add place to day 1" })).toBeDisabled();
+    await expect(trip.getByRole("button", { name: `Delete ${stop2}`, exact: true })).toBeDisabled();
+    await expect(trip.getByRole("button", { name: `Delete trip ${city}`, exact: true })).toBeDisabled();
+
+    release();
+    expect((await deleted).status()).toBe(204);
+    await expect(trip.getByText(stop1)).toHaveCount(0);
+    await expect(trip.getByRole("button", { name: `Edit ${stop2}`, exact: true })).toBeEnabled();
+    expect((await readTripsByCity(request, city))[0].trip_points).toHaveLength(3);
+  });
+
   test("deleting a trip removes it and all its places", async ({ page, request }) => {
     const trip = await saveTrip(page, city);
     expect(await readTripsByCity(request, city)).toHaveLength(1);
 
     await trip.getByRole("button", { name: `Delete trip ${city}`, exact: true }).click();
-    const confirm = trip.getByRole("group", { name: `Delete trip ${city}` });
+    const confirm = trip.getByRole("group", { name: `Confirm: Delete trip ${city}` });
     const deleted = deleteResponse(page);
     await confirm.getByRole("button", { name: `Delete trip ${city}`, exact: true }).click();
     expect((await deleted).status()).toBe(204);

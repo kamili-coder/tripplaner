@@ -1,7 +1,7 @@
 ---
 change_id: manage-trip-points
 title: Edycja i usuwanie punktów oraz wycieczek
-status: implemented
+status: impl_reviewed
 created: 2026-11-26
 updated: 2026-11-26
 archived_at: null

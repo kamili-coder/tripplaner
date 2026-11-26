@@ -10,7 +10,7 @@ import TripList from "@/components/trips/TripList";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { savedTripMessage } from "@/lib/saved-trip";
-import { MAX_TRIP_DAYS, MIN_TRIP_DAYS } from "@/lib/services/itinerary-schema";
+import { MAX_POINTS_PER_DAY, MAX_TRIP_DAYS, MIN_TRIP_DAYS } from "@/lib/services/itinerary-schema";
 import type { DayWithPoints, GeneratedTripPlan, GenerateTripRequest, TripPoint, TripWithPoints } from "@/types";
 
 // Fixtures only: nothing on this page calls the network.
@@ -99,6 +99,18 @@ const POINT_DAYS: DayWithPoints<TripPoint>[] = [
   },
   { day_number: 2, points: [] },
 ];
+
+/** A one-day trip whose only day already holds the maximum number of places (Add place is disabled). */
+const FULL_DAY_TRIP: TripWithPoints = {
+  id: "full-day-trip",
+  user_id: USER_ID,
+  city: "Prague",
+  day_count: 1,
+  created_at: "2026-09-25T12:00:00.000Z",
+  trip_points: Array.from({ length: MAX_POINTS_PER_DAY }, (_, index) =>
+    point("full-day-trip", 1, index, `Place ${index + 1}`, null),
+  ),
+};
 
 const LIST_ERROR = "We couldn't load your trips. Please try again.";
 const SESSION_EXPIRED = "Your session has expired. Please sign in again.";
@@ -359,6 +371,17 @@ export default function KitchenSink() {
                 </Button>
               </div>
             )}
+          />
+        </Cell>
+        <Cell label="Full day (20 places): Add place is disabled and a hint explains why">
+          <TripList
+            trips={[FULL_DAY_TRIP]}
+            isLoading={false}
+            error={null}
+            newTripId={FULL_DAY_TRIP.id}
+            onRetry={noop}
+            onChanged={noop}
+            announce={noop}
           />
         </Cell>
         <Cell label="Delete: idle (click Delete to open the confirmation)">

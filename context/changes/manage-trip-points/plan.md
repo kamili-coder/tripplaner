@@ -307,6 +307,20 @@ No migration and no data change. Existing trips already satisfy `1 ≤ day_numbe
 - Schema and policies: `supabase/migrations/20260926141148_create_trips_schema.sql`
 - Test conventions: `context/foundation/test-plan.md` §6, `context/foundation/test-stack.md`
 
+## Addendum: deviations recorded after implementation review
+
+Recorded from `reviews/impl-review.md` (F6); none violates "What We're NOT Doing".
+
+- `DayPointsList` gained four optional props instead of two slots (`renderPointEditor`, `registerDayHeading` in addition to `renderPointActions`, `renderDayFooter`) and is generic over the point type; the row and heading classes changed slightly (`flex-wrap items-start`, `min-w-0 flex-1`, `outline-none`), so the unsaved plan review has a tiny visual delta (manual check 2.11 passed).
+- `TripList` gained `onTripDeleted`; `TripsPanel` focuses the "Your trips" heading with it.
+- `tests/e2e/accepted-plan-persists.spec.ts` got three `tripToggle` locator replacements (helper in `tests/e2e/helpers.ts`) because the new "Delete trip <city>" button also matched the old locator; the plan had only listed comment edits there.
+- The kitchen sink's "validation error" cell is an empty form that needs a click to show the error; `ConfirmDelete` keeps its "confirming" state internally, so its pending/error cells need a click too.
+- `MutationResult` success carries an optional `notice`; `sessionExpired` is returned by the hook but not consumed by the UI.
+- Phase 2 added `@radix-ui/react-label` (shadcn registry output; side effect: `@radix-ui/react-slot` 1.3.3 → 1.5.0).
+- Review fixes F1–F4 and F7 were applied after the review (see `follow-ups/review-fixes.md` and the report's Decision lines).
+
+---
+
 ## Progress
 
 > Convention: `- [ ]` pending, `- [x]` done. Append ` — <commit sha>` when a step lands. Do not rename step titles. See `references/progress-format.md`.
