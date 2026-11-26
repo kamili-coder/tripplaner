@@ -55,7 +55,7 @@ Full server-side rendering (`output: "server"` in `astro.config.mjs`). All pages
 
 ## CI
 
-GitHub Actions workflow (`.github/workflows/ci.yml`) runs lint, tests + build on every push and PR to main. Requires `SUPABASE_URL` and `SUPABASE_KEY` repository secrets for the build step.
+GitHub Actions workflow (`.github/workflows/ci.yml`) runs lint, tests + build on every push and PR to main. Requires `SUPABASE_URL` and `SUPABASE_KEY` repository secrets for the build step. The `e2e` job runs the Playwright suite (`tests/e2e/`) against a production-like build and a local Supabase with Gemini mocked; it needs no secrets and gates `deploy` together with `ci` and `smoke`. Run it locally with `npx playwright test` (setup: `context/foundation/test-stack.md`).
 
 ## UI
 

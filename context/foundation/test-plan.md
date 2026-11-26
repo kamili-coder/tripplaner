@@ -90,7 +90,7 @@ the application.
 | unit + integration   | Vitest (`npm test`)                                         | 5.1.1   | Plain Node, `vitest.config.ts`, files in `tests/**/*.test.ts`. No workerd pool: logic under test does not need it                               |
 | API mocking          | `vi.stubGlobal("fetch")` via `tests/helpers/gemini-stub.ts` | —       | Only at the Gemini network edge; no msw                                                                                                         |
 | database integration | Vitest + local Supabase (`npm run test:db`)                 | 5.1.1   | Needs Docker and `npx supabase start`. `vitest.db.config.ts`, files in `tests/db/**`, excluded from `npm test`. Runs in the CI `smoke` job      |
-| e2e                  | Playwright (`npx playwright test`)                          | 1.65.1  | `tests/e2e/*.spec.ts`, config `playwright.config.ts`, setup in `context/foundation/test-stack.md`. Only browser-level risks: #4 (seed), #1, #2    |
+| e2e                  | Playwright (`npx playwright test`)                          | 1.65.1  | `tests/e2e/*.spec.ts`, config `playwright.config.ts`, setup in `context/foundation/test-stack.md`. Only browser-level risks: #4 (seed), #1, #2  |
 | smoke                | `scripts/smoke.mjs` (`npm run smoke`)                       | —       | Auth flow plus route protection: anonymous denial across the API surface, encoded/odd path variants, garbage session cookie, dev-only route 404 |
 | lint                 | ESLint + `lint:ui`                                          | —       | Pre-commit via husky + lint-staged. Also bans `.only`/`.skip`/`.todo` in `tests/**` and makes `no-console` an error in `src/`                   |
 
@@ -103,18 +103,19 @@ the application.
 
 ## 5. Quality Gates
 
-| Gate                                                                         | Where                  | Required?                         | Catches                                                     |
-| ---------------------------------------------------------------------------- | ---------------------- | --------------------------------- | ----------------------------------------------------------- |
-| lint + typecheck                                                             | local + CI             | required (already wired)          | syntactic / type drift                                      |
-| UI literal scan (`lint:ui`)                                                  | pre-commit             | required (already wired)          | design-token violations                                     |
-| auth + route-protection smoke (`npm run smoke`)                              | CI                     | required (already wired)          | broken sign-in flow, anonymous access to protected routes   |
-| unit + integration (`npm test`)                                              | local + CI (`ci` job)  | required (wired in §3 Phase 1)    | logic regressions                                           |
-| persistence tests (`npm run test:db`)                                        | CI (`smoke` job)       | required (wired in §3 Phase 2)    | lost or partial plans, overwrite                            |
-| data isolation tests (`npm run test:db`, `tests/db/trips-isolation.test.ts`) | CI (`smoke` job)       | required (wired in §3 Phase 3)    | cross-user access, loosened RLS policy                      |
-| tests in pre-commit (`vitest related --run`)                                 | local                  | recommended (wired in §3 Phase 4) | regressions before commit                                   |
-| test floor (`lint` ban on skips + `scripts/check-test-floor.mjs`)            | CI (`ci`, `smoke`)     | required (wired in §3 Phase 4)    | deleted, skipped or zero-test suites                        |
-| error-body canary test (`tests/api/trips-generate.test.ts`)                  | CI (`ci` job)          | required (wired in §3 Phase 4)    | Gemini key or upstream text in error bodies                 |
-| bundle secret scan (`scripts/scan-bundle.mjs`)                               | CI (`smoke`, `deploy`) | required (wired in §3 Phase 4)    | secret leakage into the bundle, `.dev.vars` in the artifact |
+| Gate                                                                         | Where                  | Required?                         | Catches                                                       |
+| ---------------------------------------------------------------------------- | ---------------------- | --------------------------------- | ------------------------------------------------------------- |
+| lint + typecheck                                                             | local + CI             | required (already wired)          | syntactic / type drift                                        |
+| UI literal scan (`lint:ui`)                                                  | pre-commit             | required (already wired)          | design-token violations                                       |
+| auth + route-protection smoke (`npm run smoke`)                              | CI                     | required (already wired)          | broken sign-in flow, anonymous access to protected routes     |
+| unit + integration (`npm test`)                                              | local + CI (`ci` job)  | required (wired in §3 Phase 1)    | logic regressions                                             |
+| persistence tests (`npm run test:db`)                                        | CI (`smoke` job)       | required (wired in §3 Phase 2)    | lost or partial plans, overwrite                              |
+| data isolation tests (`npm run test:db`, `tests/db/trips-isolation.test.ts`) | CI (`smoke` job)       | required (wired in §3 Phase 3)    | cross-user access, loosened RLS policy                        |
+| tests in pre-commit (`vitest related --run`)                                 | local                  | recommended (wired in §3 Phase 4) | regressions before commit                                     |
+| test floor (`lint` ban on skips + `scripts/check-test-floor.mjs`)            | CI (`ci`, `smoke`)     | required (wired in §3 Phase 4)    | deleted, skipped or zero-test suites                          |
+| error-body canary test (`tests/api/trips-generate.test.ts`)                  | CI (`ci` job)          | required (wired in §3 Phase 4)    | Gemini key or upstream text in error bodies                   |
+| bundle secret scan (`scripts/scan-bundle.mjs`)                               | CI (`smoke`, `deploy`) | required (wired in §3 Phase 4)    | secret leakage into the bundle, `.dev.vars` in the artifact   |
+| browser-level tests (`npx playwright test`, `tests/e2e/`)                    | CI (`e2e` job)         | required (gates `deploy`)         | auth gate, Gemini failure shown to the user, plan persistence |
 
 ## 6. Cookbook Patterns
 

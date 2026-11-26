@@ -77,8 +77,51 @@ jobs:
       - if: always()
         run: supabase stop --no-backup
 
+  # Browser-level tests (Playwright) against a production-like build and a local Supabase.
+  # Gemini is always mocked (tests/e2e/mocks/gemini-mock.mjs); the build never sees a real key.
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      # Same pinned CLI as the smoke job.
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.117.0
+      - run: npm ci
+      - name: Start local Supabase
+        run: |
+          supabase start -x studio,imgproxy,mailpit,edge-runtime,logflare,vector,realtime,storage-api,postgres-meta,supavisor
+          supabase status -o env | grep -E '^(API_URL|ANON_KEY)=' > supabase.env
+      # playwright.config.ts loads .dev.vars (never .env). The Gemini key is a placeholder: the app only
+      # needs it to be non-empty, and every Gemini call goes to the local mock.
+      - name: Configure local env and E2E user
+        run: |
+          source supabase.env
+          printf 'SUPABASE_URL=%s\nSUPABASE_KEY=%s\nGEMINI_API_KEY=e2e-placeholder-not-a-real-key\n' "$API_URL" "$ANON_KEY" > .dev.vars
+          node scripts/create-e2e-user.mjs .dev.vars
+      - run: npx playwright install --with-deps chromium
+      - name: Run E2E tests
+        run: npx playwright test
+      - name: Upload Playwright report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
+          if-no-files-found: ignore
+      - if: always()
+        run: supabase stop --no-backup
+
   deploy:
-    needs: [ci, smoke]
+    needs: [ci, smoke, e2e]
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     runs-on: ubuntu-latest
     environment:
