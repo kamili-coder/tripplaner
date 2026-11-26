@@ -3,7 +3,7 @@ project: "TripPlanner"
 version: 1
 status: draft
 created: 2026-09-26
-updated: 2026-09-28
+updated: 2026-11-26
 prd_version: 1
 main_goal: speed
 top_blocker: capacity
@@ -45,8 +45,7 @@ A traveler planning a trip knows the destination and day count, but turning that
 | F-01 | trip-data-schema | (foundation) minimal `trips` + `trip_points` schema exists, with per-user RLS policies | — | Access Control, FR-005, FR-006 | done |
 | F-02 | production-deploy-pipeline | (foundation) `wrangler deploy` wired into CI/CD with secrets configured so the app is actually publicly reachable | — | FR-001 (Socrates rationale) | done |
 | S-01 | generate-and-save-trip-plan | user enters a city + day count, reviews an AI-generated day-grouped plan, accepts it, and sees it in their trip panel | F-01 | US-01, FR-001, FR-002, FR-003, FR-004, FR-005, FR-006 | done |
-| S-02 | edit-trip-points | user adds their own sightseeing points to a saved trip and edits existing points | S-01 | FR-007, FR-008 | proposed |
-| S-03 | delete-trip-points-and-trips | user deletes a single point from a saved trip, or deletes an entire saved trip | S-01 | FR-009, FR-010 | proposed |
+| S-02 | manage-trip-points | user adds and edits points of a saved trip, and deletes a single point or an entire saved trip (merged former S-02 + S-03) | S-01 | FR-007, FR-008, FR-009, FR-010 | in-progress |
 
 ## Streams
 
@@ -54,9 +53,8 @@ Navigation aid — groups items that share a Prerequisites chain. Canonical orde
 
 | Stream | Theme | Chain | Note |
 | --- | --- | --- | --- |
-| A | Generate, save, and edit the itinerary | `F-01` → `S-01` → `S-02` | Core must-have path plus its natural nice-to-have follow-on; sequenced first per `main_goal: speed`. |
+| A | Generate, save, and manage the itinerary | `F-01` → `S-01` → `S-02` | Core must-have path plus its nice-to-have follow-on (add/edit/delete points, delete trip); sequenced first per `main_goal: speed`. |
 | B | Getting the app live | `F-02` | Standalone — no roadmap item depends on it, but it doesn't depend on anything either, so it can run fully in parallel with Stream A. |
-| C | Trip and point cleanup | `S-03` | Joins Stream A at `S-01`; independent of Stream A's `S-02` branch, so it can run in parallel with it. |
 
 ## Baseline
 
@@ -77,7 +75,7 @@ Foundations below assume these are present and do NOT re-scaffold them.
 - **Outcome:** (foundation) A `trips` table and a `trip_points` (or equivalent) table exist in Supabase, with RLS policies scoped per-user for every operation, so trip data can be persisted and is isolated between users.
 - **Change ID:** trip-data-schema
 - **PRD refs:** Access Control ("each authenticated user sees and edits only their own saved trips"), FR-005, FR-006
-- **Unlocks:** S-01 (needs somewhere to save an accepted plan), S-02, S-03 (both mutate the same tables)
+- **Unlocks:** S-01 (needs somewhere to save an accepted plan), S-02 (mutates the same tables)
 - **Prerequisites:** —
 - **Parallel with:** F-02
 - **Blockers:** —
@@ -112,29 +110,17 @@ Foundations below assume these are present and do NOT re-scaffold them.
 - **Risk:** This is the north star and the largest slice by must-have FR count (six of them) — the main risk is scope creep into the nice-to-have editing/deletion features during implementation, which the tight after-hours schedule can't absorb.
 - **Status:** done
 
-### S-02: User edits an accepted plan's points
+### S-02: User manages a saved trip's points and trips
 
-- **Outcome:** user can add their own sightseeing points to a saved trip and edit existing points.
-- **Change ID:** edit-trip-points
-- **PRD refs:** FR-007, FR-008
+- **Outcome:** user can add their own sightseeing points to a saved trip, edit existing points, delete a single point, or delete an entire saved trip (with an inline confirmation).
+- **Change ID:** manage-trip-points
+- **PRD refs:** FR-007, FR-008, FR-009, FR-010
 - **Prerequisites:** S-01
-- **Parallel with:** S-03
+- **Parallel with:** F-02
 - **Blockers:** —
 - **Unknowns:** —
-- **Risk:** Nice-to-have and additive to S-01's data model — safe to build in parallel with S-03 or defer past it without threatening the MVP demo.
-- **Status:** proposed
-
-### S-03: User deletes points and trips
-
-- **Outcome:** user can delete a single point from a saved trip, or delete an entire saved trip.
-- **Change ID:** delete-trip-points-and-trips
-- **PRD refs:** FR-009, FR-010
-- **Prerequisites:** S-01
-- **Parallel with:** S-02
-- **Blockers:** —
-- **Unknowns:** —
-- **Risk:** Needs a confirmation step to respect the "an accepted, saved plan is never silently lost" guardrail, but as nice-to-have work it can slip past the November crunch without blocking the MVP.
-- **Status:** proposed
+- **Risk:** Nice-to-have and additive to S-01's data model (no migration: RLS and cascade already exist). Merged from the former S-02 (edit) and S-03 (delete) because both touch the same list UI and routes; delivered in phases, delete first, so it stays shippable if time runs short. Deletes need the confirmation step to respect the "an accepted, saved plan is never silently lost" guardrail.
+- **Status:** in-progress
 
 ## Backlog Handoff
 
@@ -143,8 +129,7 @@ Foundations below assume these are present and do NOT re-scaffold them.
 | F-01 | trip-data-schema | Add trips/trip_points schema with per-user RLS | yes | Run `/10x-plan trip-data-schema` |
 | F-02 | production-deploy-pipeline | Wire real `wrangler deploy` step with production secrets | yes | Run `/10x-plan production-deploy-pipeline` |
 | S-01 | generate-and-save-trip-plan | Generate, review, accept, and save a trip plan | no | Blocked on F-01 landing first |
-| S-02 | edit-trip-points | Add and edit points on a saved trip | no | Blocked on S-01 landing first |
-| S-03 | delete-trip-points-and-trips | Delete a point or an entire saved trip | no | Blocked on S-01 landing first |
+| S-02 | manage-trip-points | Add, edit and delete points; delete a saved trip | yes | Planned (`context/changes/manage-trip-points/`); run `/10x-implement manage-trip-points phase 1` |
 
 This table is the clean handoff to Jira/Linear or any MCP-backed backlog. Include one row for every `F-NN` and `S-NN`. It should be compact enough to copy into issues, but it must not duplicate the detailed roadmap body.
 

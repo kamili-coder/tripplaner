@@ -1,4 +1,4 @@
-import { expect, type APIRequestContext, type Page } from "@playwright/test";
+import { expect, type APIRequestContext, type Locator, type Page } from "@playwright/test";
 
 /**
  * Astro React islands drop input typed before they hydrate. Every island has
@@ -71,4 +71,13 @@ export async function deleteTripsByCity(request: APIRequestContext, city: string
   const res = await request.delete(`${db.rest}/trips`, { headers: db.headers, params: { city: `eq.${city}` } });
   await expect(res).toBeOK();
   expect(await readTripsByCity(request, city)).toEqual([]);
+}
+
+/**
+ * The expand/collapse button in a saved trip's header. Its accessible name is the city plus a summary, so it is
+ * matched by the start of the name; the per-point and per-trip Delete buttons all start with "Delete".
+ */
+export function tripToggle(trip: Locator, city: string): Locator {
+  const escaped = city.replace(/\W/g, (char) => `\\${char}`);
+  return trip.getByRole("button", { name: new RegExp(`^${escaped}`) });
 }

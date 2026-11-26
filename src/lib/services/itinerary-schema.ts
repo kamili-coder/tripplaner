@@ -24,6 +24,17 @@ export const pointSchema = z.object({
   longitude: z.number().min(-180).max(180).optional(),
 });
 
+// Client-controlled bodies (save, add/edit a point) cap text length and point count
+// before anything hits the DB, unlike the lenient Gemini-side schema above.
+export const MAX_POINT_NAME_LENGTH = 200;
+export const MAX_POINT_DESCRIPTION_LENGTH = 2000;
+export const MAX_POINTS_PER_DAY = 20;
+
+export const savePointSchema = pointSchema.extend({
+  name: z.string().min(1).max(MAX_POINT_NAME_LENGTH),
+  description: z.string().max(MAX_POINT_DESCRIPTION_LENGTH).optional(),
+});
+
 export const daySchema = z.object({
   day_number: z.number().int().min(1),
   points: z.array(pointSchema).min(1),

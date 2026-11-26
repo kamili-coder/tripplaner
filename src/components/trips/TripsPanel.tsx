@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useRef, useState } from "react";
 import { CircleCheck } from "lucide-react";
 import TripList from "@/components/trips/TripList";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -12,6 +12,9 @@ export default function TripsPanel() {
   const savedId = useSavedTripId();
   // Only a trip that is really in the user's list is highlighted and announced; any other id is ignored.
   const savedTrip = findSavedTrip(trips, savedId);
+  // "Place deleted" / "Trip deleted": written into the always-mounted status region below.
+  const [announcement, setAnnouncement] = useState("");
+  const headingRef = useRef<HTMLHeadingElement>(null);
 
   return (
     <section aria-labelledby="saved-trips-heading">
@@ -19,8 +22,10 @@ export default function TripsPanel() {
         <CardHeader>
           <h2
             id="saved-trips-heading"
+            ref={headingRef}
+            tabIndex={-1}
             data-slot="card-title"
-            className="text-foreground text-xl leading-none font-semibold"
+            className="text-foreground text-xl leading-none font-semibold outline-none"
           >
             Your trips
           </h2>
@@ -28,7 +33,7 @@ export default function TripsPanel() {
         <CardContent className="space-y-4">
           {/* Always mounted, text filled in later: screen readers announce updates, not regions inserted with content. */}
           <div role="status" className="sr-only">
-            {savedTrip ? savedTripMessage(savedTrip) : ""}
+            {announcement || (savedTrip ? savedTripMessage(savedTrip) : "")}
           </div>
           {savedTrip && (
             <Alert variant="success" role="presentation" aria-hidden="true">
@@ -43,6 +48,11 @@ export default function TripsPanel() {
             sessionExpired={sessionExpired}
             newTripId={savedTrip?.id ?? null}
             onRetry={refresh}
+            onChanged={refresh}
+            onTripDeleted={() => {
+              headingRef.current?.focus();
+            }}
+            announce={setAnnouncement}
           />
         </CardContent>
       </Card>

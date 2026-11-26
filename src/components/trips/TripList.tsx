@@ -5,7 +5,9 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
+import ConfirmDelete from "@/components/trips/ConfirmDelete";
 import DayPointsList from "@/components/trips/DayPointsList";
+import { useTripMutations, type MutationResult } from "@/components/hooks/useTripMutations";
 import type { UseTripsResult } from "@/components/hooks/useTrips";
 import { cn } from "@/lib/utils";
 import type { DayWithPoints, TripPoint, TripWithPoints } from "@/types";
@@ -17,21 +19,29 @@ type Props = Pick<UseTripsResult, "trips" | "isLoading" | "error"> & {
   newTripId?: string | null;
   /** Re-fetches the list after a failed load. */
   onRetry: () => void;
+  /** A trip or point was changed on the server: re-fetch the list. */
+  onChanged?: () => void;
+  /** A trip was deleted (called before `onChanged`): the panel moves focus to its heading. */
+  onTripDeleted?: () => void;
+  /** Writes a message into the panel's always-mounted status region. */
+  announce?: (message: string) => void;
 };
 
 const dateFormatter = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
 const HIGHLIGHT_MS = 2500;
+const TRIP_TARGET = "trip";
+const noop = () => undefined;
 
-/** The API returns points unordered; group them by day and order within each day. */
-function groupPointsByDay(points: TripPoint[]): DayWithPoints<TripPoint>[] {
-  const sorted = [...points].sort((a, b) => a.day_number - b.day_number || a.order_index - b.order_index);
-  const days: DayWithPoints<TripPoint>[] = [];
-  for (const point of sorted) {
-    const last = days.at(-1);
-    if (last?.day_number === point.day_number) last.points.push(point);
-    else days.push({ day_number: point.day_number, points: [point] });
-  }
-  return days;
+/**
+ * Every day 1..day_count, so a day emptied by deleting its last point stays visible.
+ * The API returns points unordered; they are ordered within each day here.
+ */
+function daysForTrip(trip: TripWithPoints): DayWithPoints<TripPoint>[] {
+  const sorted = [...trip.trip_points].sort((a, b) => a.day_number - b.day_number || a.order_index - b.order_index);
+  return Array.from({ length: trip.day_count }, (_, index) => ({
+    day_number: index + 1,
+    points: sorted.filter((point) => point.day_number === index + 1),
+  }));
 }
 
 function plural(count: number, one: string, many: string): string {
@@ -45,6 +55,9 @@ export default function TripList({
   sessionExpired = false,
   newTripId = null,
   onRetry,
+  onChanged = noop,
+  onTripDeleted,
+  announce = noop,
 }: Props) {
   // First load: nothing to show yet.
   if (trips === null) {
@@ -88,7 +101,14 @@ export default function TripList({
       ) : (
         <ul className={cn("space-y-4", isLoading && "opacity-50")}>
           {trips.map((trip) => (
-            <TripItem key={trip.id} trip={trip} isNew={trip.id === newTripId} />
+            <TripItem
+              key={trip.id}
+              trip={trip}
+              isNew={trip.id === newTripId}
+              onChanged={onChanged}
+              onTripDeleted={onTripDeleted}
+              announce={announce}
+            />
           ))}
         </ul>
       )}
@@ -128,14 +148,51 @@ function ListError({
   );
 }
 
-function TripItem({ trip, isNew }: { trip: TripWithPoints; isNew: boolean }) {
+function TripItem({
+  trip,
+  isNew,
+  onChanged,
+  onTripDeleted,
+  announce,
+}: {
+  trip: TripWithPoints;
+  isNew: boolean;
+  onChanged: () => void;
+  onTripDeleted?: () => void;
+  announce: (message: string) => void;
+}) {
   // A just-saved trip mounts fresh (new key), so these initial values only apply to it.
   const [expanded, setExpanded] = useState(isNew);
   const [highlighted, setHighlighted] = useState(isNew);
+  // Id of the point being deleted, or TRIP_TARGET for the whole trip; one request at a time.
+  const [pendingTarget, setPendingTarget] = useState<string | null>(null);
+  const [errors, setErrors] = useState<Record<string, string>>({});
   const articleRef = useRef<HTMLElement>(null);
-  const days = groupPointsByDay(trip.trip_points);
+  const dayHeadings = useRef(new Map<number, HTMLHeadingElement>());
+  const { deleteTrip, deletePoint } = useTripMutations();
+  const days = daysForTrip(trip);
   const panelId = `trip-${trip.id}-points`;
 
+  async function runDelete(
+    target: string,
+    request: Promise<MutationResult>,
+    deletedMessage: string,
+    dayNumber?: number,
+  ) {
+    setPendingTarget(target);
+    setErrors(({ [target]: _cleared, ...rest }) => rest);
+    const result = await request;
+    setPendingTarget(null);
+    if (!result.ok) {
+      setErrors((current) => ({ ...current, [target]: result.error }));
+      return;
+    }
+    // A 404 means it was already gone: refresh the same way, but say so instead of "deleted".
+    announce(result.notice ?? deletedMessage);
+    if (dayNumber === undefined) onTripDeleted?.();
+    else dayHeadings.current.get(dayNumber)?.focus();
+    onChanged();
+  }
   useEffect(() => {
     if (!isNew) return;
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -191,7 +248,36 @@ function TripItem({ trip, isNew }: { trip: TripWithPoints; isNew: boolean }) {
         </h3>
 
         <div id={panelId} hidden={!expanded} className="px-4 pb-4">
-          <DayPointsList days={days} headingLevel="h4" />
+          <DayPointsList
+            days={days}
+            headingLevel="h4"
+            registerDayHeading={(dayNumber, element) => {
+              if (element) dayHeadings.current.set(dayNumber, element);
+              else dayHeadings.current.delete(dayNumber);
+            }}
+            renderPointActions={(point) => (
+              <ConfirmDelete
+                label="Delete"
+                confirmLabel={`Delete ${point.name}`}
+                pending={pendingTarget === point.id}
+                error={errors[point.id]}
+                onConfirm={() => {
+                  void runDelete(point.id, deletePoint(trip.id, point.id), "Place deleted", point.day_number);
+                }}
+              />
+            )}
+          />
+          <div className="border-border mt-4 flex justify-end border-t pt-4">
+            <ConfirmDelete
+              label="Delete trip"
+              confirmLabel={`Delete trip ${trip.city}`}
+              pending={pendingTarget === TRIP_TARGET}
+              error={errors[TRIP_TARGET]}
+              onConfirm={() => {
+                void runDelete(TRIP_TARGET, deleteTrip(trip.id), "Trip deleted");
+              }}
+            />
+          </div>
         </div>
       </article>
     </li>
