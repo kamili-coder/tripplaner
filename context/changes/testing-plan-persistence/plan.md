@@ -285,27 +285,27 @@ No schema or data changes. `src/db/database.types.ts` is only imported for types
 
 #### Automated
 
-- [x] 1.1 Harness test passes against local Supabase: `npm run test:db`
-- [x] 1.2 Default suite unchanged and does not pick up `tests/db/`: `npm test`
-- [x] 1.3 Linting passes: `npm run lint`
-- [x] 1.4 Type checking passes: `npx astro check`
+- [x] 1.1 Harness test passes against local Supabase: `npm run test:db` — b5c0caa
+- [x] 1.2 Default suite unchanged and does not pick up `tests/db/`: `npm test` — b5c0caa
+- [x] 1.3 Linting passes: `npm run lint` — b5c0caa
+- [x] 1.4 Type checking passes: `npx astro check` — b5c0caa
 
 #### Manual
 
-- [x] 1.5 With Docker running and `npx supabase start` up, `npm run test:db` is green locally; with Supabase stopped it fails with the "run `npx supabase start`" message rather than skipping
-- [x] 1.6 After the run, an admin query shows no leftover test users
+- [x] 1.5 With Docker running and `npx supabase start` up, `npm run test:db` is green locally; with Supabase stopped it fails with the "run `npx supabase start`" message rather than skipping — b5c0caa
+- [x] 1.6 After the run, an admin query shows no leftover test users — b5c0caa
 
 ### Phase 2: Happy path and rejected input
 
 #### Automated
 
-- [ ] 2.1 Happy-path test passes: `npm run test:db`
-- [ ] 2.2 Rejected-input cases pass (0 rows for each): `npm run test:db`
-- [ ] 2.3 Linting passes: `npm run lint`
+- [x] 2.1 Happy-path test passes: `npm run test:db`
+- [x] 2.2 Rejected-input cases pass (0 rows for each): `npm run test:db`
+- [x] 2.3 Linting passes: `npm run lint`
 
 #### Manual
 
-- [ ] 2.4 Mutation check: temporarily change `order_index: index` to `order_index: index + 1` in `src/pages/api/trips/index.ts`, confirm the happy-path test fails, then revert the change
+- [x] 2.4 Mutation check: temporarily change `order_index: index` to `order_index: index + 1` in `src/pages/api/trips/index.ts`, confirm the happy-path test fails, then revert the change
 
 ### Phase 3: Mid-write failures
 
