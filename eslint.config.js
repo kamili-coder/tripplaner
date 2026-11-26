@@ -22,7 +22,8 @@ const baseConfig = defineConfig({
     },
   },
   rules: {
-    "no-console": "warn",
+    // error (not warn): `eslint .` does not fail on warnings, and a console.* in src/ is a possible log leak.
+    "no-console": "error",
     "no-unused-vars": "off",
     "@typescript-eslint/no-unused-vars": [
       "error",
@@ -73,8 +74,29 @@ const astroConfig = defineConfig({
 const scriptsConfig = defineConfig({
   files: ["scripts/**/*.mjs"],
   extends: [tseslint.configs.disableTypeChecked],
-  languageOptions: { globals: { console: true, process: true, fetch: true, URLSearchParams: true } },
+  languageOptions: {
+    globals: { console: true, process: true, fetch: true, URLSearchParams: true, URL: true, Buffer: true },
+  },
   rules: { "no-console": "off" },
+});
+
+// Skipped/focused tests make a suite silently weaker (or run only one test); ban them outright.
+const TEST_RUNNERS = "/^(it|test|describe|suite)$/";
+const testsConfig = defineConfig({
+  files: ["tests/**/*.ts"],
+  rules: {
+    "no-restricted-syntax": [
+      "error",
+      {
+        selector: `MemberExpression[object.name=${TEST_RUNNERS}][property.name=/^(only|skip|todo|skipIf|runIf)$/]`,
+        message: "Skipped/focused tests are banned: delete the test or fix it (see tests/floor.json).",
+      },
+      {
+        selector: "CallExpression[callee.name=/^(xit|xtest|xdescribe|fit|fdescribe)$/]",
+        message: "Skipped/focused tests are banned: delete the test or fix it (see tests/floor.json).",
+      },
+    ],
+  },
 });
 
 export default defineConfig(
@@ -86,5 +108,6 @@ export default defineConfig(
   eslintPluginAstro.configs["flat/jsx-a11y-recommended"],
   astroConfig,
   scriptsConfig,
+  testsConfig,
   eslintPluginPrettier,
 );

@@ -22,7 +22,9 @@ jobs:
       - run: npx astro sync
       - run: npm run lint
       - run: npm run lint:ui
-      - run: npm test
+      - run: npm test -- --reporter=default --reporter=json --outputFile="$RUNNER_TEMP/unit-report.json"
+      - name: Test floor (unit)
+        run: node scripts/check-test-floor.mjs unit "$RUNNER_TEMP/unit-report.json"
       - run: npx astro check
       - run: npm run build
         env:
@@ -49,13 +51,24 @@ jobs:
           supabase start -x studio,imgproxy,mailpit,edge-runtime,logflare,vector,realtime,storage-api,postgres-meta,supavisor
           supabase status -o env | grep -E '^(API_URL|ANON_KEY)=' > supabase.env
       - name: Run DB integration tests
-        run: npm run test:db
+        run: npm run test:db -- --reporter=default --reporter=json --outputFile="$RUNNER_TEMP/db-report.json"
+      - name: Test floor (db)
+        run: node scripts/check-test-floor.mjs db "$RUNNER_TEMP/db-report.json"
+      # Random per-run canary standing in for GEMINI_API_KEY: if any build output contains it, a secret leaks.
+      # Masked and exported via GITHUB_ENV so it is never printed.
       - name: Configure secrets for build and preview
         run: |
           source supabase.env
-          printf 'SUPABASE_URL=%s\nSUPABASE_KEY=%s\n' "$API_URL" "$ANON_KEY" > .env
+          canary="canary_gem_$(openssl rand -hex 16)"
+          echo "::add-mask::$canary"
+          echo "GEMINI_CANARY=$canary" >> "$GITHUB_ENV"
+          printf 'SUPABASE_URL=%s\nSUPABASE_KEY=%s\nGEMINI_API_KEY=%s\n' "$API_URL" "$ANON_KEY" "$canary" > .env
           cp .env .dev.vars
       - run: npm run build
+      - name: Bundle secret scan (positive control)
+        run: node scripts/scan-bundle.mjs --self-test
+      - name: Bundle secret scan
+        run: node scripts/scan-bundle.mjs --dist dist --canary-env GEMINI_CANARY
       - name: Run smoke test against production preview
         run: |
           npm run preview -- --port 4321 &
@@ -82,6 +95,8 @@ jobs:
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+      - name: Assert no .dev.vars in the deploy artifact
+        run: node scripts/scan-bundle.mjs --dist dist --forbid-file .dev.vars
       - uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
