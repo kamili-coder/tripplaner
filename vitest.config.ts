@@ -10,8 +10,8 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["tests/**/*.test.ts"],
-    // DB tests need local Supabase; they run via `npm run test:db`.
-    exclude: [...configDefaults.exclude, "tests/db/**"],
+    // DB tests need local Supabase (`npm run test:db`); hook tests are slow (`npm run test:hooks`).
+    exclude: [...configDefaults.exclude, "tests/db/**", "tests/hooks/**"],
     unstubGlobals: true,
     restoreMocks: true,
   },
