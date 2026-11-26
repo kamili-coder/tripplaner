@@ -352,16 +352,16 @@ No migration and no data change. Existing trips already satisfy `1 ≤ day_numbe
 
 #### Automated
 
-- [x] 3.1 Linting passes: `npm run lint`
-- [x] 3.2 UI literal scan passes: `npm run lint:ui`
-- [x] 3.3 All unit/API tests pass: `npm test`
-- [x] 3.4 DB tests pass: `npm run test:db`
-- [x] 3.5 Production build succeeds: `npm run build`
-- [x] 3.6 Auth smoke passes against a running server: `npm run smoke`
-- [x] 3.7 Full E2E suite passes: `E2E_PORT=4399 npx playwright test`
+- [x] 3.1 Linting passes: `npm run lint` — 35083fd
+- [x] 3.2 UI literal scan passes: `npm run lint:ui` — 35083fd
+- [x] 3.3 All unit/API tests pass: `npm test` — 35083fd
+- [x] 3.4 DB tests pass: `npm run test:db` — 35083fd
+- [x] 3.5 Production build succeeds: `npm run build` — 35083fd
+- [x] 3.6 Auth smoke passes against a running server: `npm run smoke` — 35083fd
+- [x] 3.7 Full E2E suite passes: `E2E_PORT=4399 npx playwright test` — 35083fd
 
 #### Manual
 
-- [x] 3.8 `/dev/kitchen-sink` shows every new state in light and dark and at narrow width
-- [x] 3.9 Screen-reader spot check: delete, add and edit outcomes are announced by the status region
-- [x] 3.10 Roadmap shows the merged slice as `planning` → `in-progress`, ready for `/10x-archive` to mark it `done`
+- [x] 3.8 `/dev/kitchen-sink` shows every new state in light and dark and at narrow width — 35083fd
+- [x] 3.9 Screen-reader spot check: delete, add and edit outcomes are announced by the status region — 35083fd
+- [x] 3.10 Roadmap shows the merged slice as `planning` → `in-progress`, ready for `/10x-archive` to mark it `done` — 35083fd
