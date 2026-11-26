@@ -282,29 +282,29 @@ None. No schema or data changes.
 
 #### Automated
 
-- [x] 2.1 New and existing route tests pass: `npm test`
-- [x] 2.2 Existing Gemini-boundary tests still pass (helper change is additive): `npm test`
-- [x] 2.3 Linting passes: `npm run lint`
-- [x] 2.4 Formatting clean: `npx prettier --check tests`
+- [x] 2.1 New and existing route tests pass: `npm test` — ff554ba
+- [x] 2.2 Existing Gemini-boundary tests still pass (helper change is additive): `npm test` — ff554ba
+- [x] 2.3 Linting passes: `npm run lint` — ff554ba
+- [x] 2.4 Formatting clean: `npx prettier --check tests` — ff554ba
 
 #### Manual
 
-- [x] 2.5 Reading the KNOWN GAP test makes clear it documents a missing control, not a passing guarantee
-- [x] 2.6 Accepted-today tests are visibly labeled as current behavior
+- [x] 2.5 Reading the KNOWN GAP test makes clear it documents a missing control, not a passing guarantee — ff554ba
+- [x] 2.6 Accepted-today tests are visibly labeled as current behavior — ff554ba
 
 ### Phase 3: Route protection smoke probes
 
 #### Automated
 
-- [ ] 3.1 Build succeeds: `npm run build`
-- [ ] 3.2 Smoke passes against the production preview with local Supabase: `npm run build` then `npm run preview -- --port 4321` and `npm run smoke`
-- [ ] 3.3 Linting passes: `npm run lint`
-- [ ] 3.4 Tests still pass: `npm test` and `npm run test:db`
+- [x] 3.1 Build succeeds: `npm run build`
+- [x] 3.2 Smoke passes against the production preview with local Supabase: `npm run build` then `npm run preview -- --port 4321` and `npm run smoke`
+- [x] 3.3 Linting passes: `npm run lint`
+- [x] 3.4 Tests still pass: `npm test` and `npm run test:db`
 
 #### Manual
 
-- [ ] 3.5 Outcome of each path variant is recorded (bypass or not) in the phase note and test-plan §6.6
-- [ ] 3.6 If the middleware was changed, the diff is small and signed-in and sign-out flows still behave as before in a browser
+- [x] 3.5 Outcome of each path variant is recorded (bypass or not) in the phase note and test-plan §6.6
+- [x] 3.6 If the middleware was changed, the diff is small and signed-in and sign-out flows still behave as before in a browser
 
 ### Phase 4: Documentation and gates
 
