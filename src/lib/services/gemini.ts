@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { GEMINI_API_KEY } from "astro:env/server";
+import { GEMINI_API_KEY, GEMINI_BASE_URL } from "astro:env/server";
 import {
   geminiRawItineraryResponseSchema,
   hasValidDayCount,
@@ -21,7 +21,9 @@ const geminiEnvelopeSchema = z.object({
     .optional(),
 });
 
-const GEMINI_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent";
+// GEMINI_BASE_URL is unset in production and dev. The Playwright E2E run points it at a local mock
+// (tests/e2e/mocks/gemini-mock.mjs); the API key is sent there too, so only operators may set it.
+const GEMINI_ENDPOINT = `${GEMINI_BASE_URL ?? "https://generativelanguage.googleapis.com/v1beta"}/models/gemini-3.1-flash-lite:generateContent`;
 
 const ATTEMPT_TIMEOUT_MS = 20_000;
 const MAX_UNAVAILABLE_RETRIES = 5;

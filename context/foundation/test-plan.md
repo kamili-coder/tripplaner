@@ -90,7 +90,7 @@ the application.
 | unit + integration   | Vitest (`npm test`)                                         | 5.1.1   | Plain Node, `vitest.config.ts`, files in `tests/**/*.test.ts`. No workerd pool: logic under test does not need it                               |
 | API mocking          | `vi.stubGlobal("fetch")` via `tests/helpers/gemini-stub.ts` | —       | Only at the Gemini network edge; no msw                                                                                                         |
 | database integration | Vitest + local Supabase (`npm run test:db`)                 | 5.1.1   | Needs Docker and `npx supabase start`. `vitest.db.config.ts`, files in `tests/db/**`, excluded from `npm test`. Runs in the CI `smoke` job      |
-| e2e                  | none yet                                                    | —       | Not planned; integration and `smoke` are cheaper                                                                                                |
+| e2e                  | Playwright (`npx playwright test`)                          | 1.65.1  | `tests/e2e/*.spec.ts`, config `playwright.config.ts`, setup in `context/foundation/test-stack.md`. Only browser-level risks: #4 (seed), #1, #2    |
 | smoke                | `scripts/smoke.mjs` (`npm run smoke`)                       | —       | Auth flow plus route protection: anonymous denial across the API surface, encoded/odd path variants, garbage session cookie, dev-only route 404 |
 | lint                 | ESLint + `lint:ui`                                          | —       | Pre-commit via husky + lint-staged. Also bans `.only`/`.skip`/`.todo` in `tests/**` and makes `no-console` an error in `src/`                   |
 
@@ -139,8 +139,8 @@ the relevant rollout phase ships; before that, it reads "TBD".
 
 ### 6.3 Adding an e2e test
 
-- Not planned. Prefer integration or extending `smoke`. Revisit if a failure
-  mode requires the full deployed shape.
+- Only for risks that need a browser (cross auth/routing/API/DB or exist only in the rendered UI). Chosen: #4 auth gate + session survives reload (seed, `tests/e2e/seed.spec.ts`, no mocks), #1 Gemini failure shown to the user as a visible error (needs a server-side Gemini mock), #2 accepted plan visible after a real reload (same mock). #3, #5, #6 stay in integration/smoke/bundle scan.
+- Conventions: see "Project conventions (tripplaner)" in `.claude/skills/10x-e2e/references/e2e-quality-rules.md`; setup facts in `context/foundation/test-stack.md`.
 
 ### 6.4 Adding a test for a new API endpoint
 

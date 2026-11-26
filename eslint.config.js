@@ -72,7 +72,7 @@ const astroConfig = defineConfig({
 });
 
 const scriptsConfig = defineConfig({
-  files: ["scripts/**/*.mjs"],
+  files: ["scripts/**/*.mjs", "tests/e2e/mocks/**/*.mjs"],
   extends: [tseslint.configs.disableTypeChecked],
   languageOptions: {
     globals: { console: true, process: true, fetch: true, URLSearchParams: true, URL: true, Buffer: true },

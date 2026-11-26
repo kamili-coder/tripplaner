@@ -14,7 +14,7 @@ interface LoadedRoute {
 async function loadRoute(options: { failServiceWith?: Error; apiKey?: string | undefined } = {}): Promise<LoadedRoute> {
   const apiKey = "apiKey" in options ? options.apiKey : "test-key";
   vi.resetModules();
-  vi.doMock("astro:env/server", () => ({ GEMINI_API_KEY: apiKey }));
+  vi.doMock("astro:env/server", () => ({ GEMINI_API_KEY: apiKey, GEMINI_BASE_URL: undefined }));
   // Any attempt to open a Supabase client during generation is a persistence regression.
   const createClient = vi.fn(() => {
     throw new Error("Supabase client must not be created while generating a plan");

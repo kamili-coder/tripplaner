@@ -19,6 +19,8 @@ export default defineConfig({
       SUPABASE_URL: envField.string({ context: "server", access: "secret", optional: true }),
       SUPABASE_KEY: envField.string({ context: "server", access: "secret", optional: true }),
       GEMINI_API_KEY: envField.string({ context: "server", access: "secret", optional: true }),
+      // Unset in production and dev. Only the Playwright E2E run sets it, to point Gemini calls at a local mock.
+      GEMINI_BASE_URL: envField.string({ context: "server", access: "secret", optional: true }),
     },
   },
 });
