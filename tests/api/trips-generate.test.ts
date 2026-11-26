@@ -337,6 +337,39 @@ describe("POST /api/trips/generate", () => {
       expectNothingPersisted(fetchStub);
     });
   });
+
+  describe("failures reach the log (observability)", () => {
+    function loggedEvents(spy: { mock: { calls: unknown[][] } }) {
+      return spy.mock.calls.map(([line]) => JSON.parse(String(line)) as Record<string, unknown>);
+    }
+
+    it("logs the unexpected error with its message and stack", async () => {
+      const spy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+      route = await loadRoute({ failServiceWith: new TypeError("boom") });
+
+      await settle(route.POST(makeContext({ body: validRequest })));
+
+      const [entry] = loggedEvents(spy);
+      expect(entry.event).toBe("trips.generate.unexpected");
+      expect(entry.error).toMatchObject({ name: "TypeError", message: "boom" });
+      expect(entry.error).toHaveProperty("stack");
+      spy.mockRestore();
+    });
+
+    it("logs a Gemini failure with its kind and the underlying parse error", async () => {
+      const spy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+      scriptFetch([{ status: 200, body: geminiEnvelope("{not json") }]);
+
+      const response = await settle(route.POST(makeContext({ body: validRequest })));
+
+      expect(response.ok && response.value.status).toBe(502);
+      const [entry] = loggedEvents(spy);
+      expect(entry.event).toBe("trips.generate.failed");
+      expect(entry.kind).toBe("invalid_response");
+      expect(entry.originalError).toEqual(expect.any(String));
+      spy.mockRestore();
+    });
+  });
 });
 
 describe("POST /api/trips/generate error bodies never leak secrets (Risk #6)", () => {

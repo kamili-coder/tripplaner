@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { APIRoute } from "astro";
+import { reportError } from "@/lib/logger";
 import { generateItinerary, ItineraryGenerationError } from "@/lib/services/gemini";
 import { MAX_TRIP_DAYS, MIN_TRIP_DAYS } from "@/lib/services/itinerary-schema";
 
@@ -46,11 +47,17 @@ export const POST: APIRoute = async (context) => {
     });
   } catch (error) {
     if (error instanceof ItineraryGenerationError) {
+      reportError("trips.generate.failed", error, {
+        kind: error.cause,
+        originalError: error.originalError instanceof Error ? error.originalError.message : undefined,
+        day_count,
+      });
       return new Response(JSON.stringify({ error: "generation_failed" }), {
         status: 502,
         headers: { "Content-Type": "application/json" },
       });
     }
+    reportError("trips.generate.unexpected", error, { day_count });
     return new Response(JSON.stringify({ error: "unexpected_error" }), {
       status: 500,
       headers: { "Content-Type": "application/json" },
