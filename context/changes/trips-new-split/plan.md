@@ -266,19 +266,19 @@ No data or schema changes. Bookmarks to `/trips#new-trip` open the list at `/tri
 
 #### Automated
 
-- [x] 1.1 Lint passes: `npm run lint`
-- [x] 1.2 UI literal scan passes on all scanned views including `src/pages/trips/*.astro`: `npm run lint:ui`
-- [x] 1.3 Unit and API tests pass: `npm test`
-- [x] 1.4 Production build succeeds: `npm run build`
-- [x] 1.5 Smoke passes against the production preview with the new `/trips/new` redirect and protection steps: `npm run smoke`
-- [x] 1.6 Playwright suite passes (seed, accepted-plan, Gemini error specs): `npx playwright test`
+- [x] 1.1 Lint passes: `npm run lint` — b21371f
+- [x] 1.2 UI literal scan passes on all scanned views including `src/pages/trips/*.astro`: `npm run lint:ui` — b21371f
+- [x] 1.3 Unit and API tests pass: `npm test` — b21371f
+- [x] 1.4 Production build succeeds: `npm run build` — b21371f
+- [x] 1.5 Smoke passes against the production preview with the new `/trips/new` redirect and protection steps: `npm run smoke` — b21371f
+- [x] 1.6 Playwright suite passes (seed, accepted-plan, Gemini error specs): `npx playwright test` — b21371f
 
 #### Manual
 
-- [x] 1.7 Signing in lands on `/trips/new`; `/` for a signed-in user redirects there
-- [x] 1.8 `/trips` shows only the list and a "Plan a new trip" action; `/trips/new` shows only the generator
-- [x] 1.9 Header highlights "My trips" on `/trips` and "New trip" on `/trips/new`, never both
-- [x] 1.10 Accepting a plan lands on `/trips` with the new trip in the list
+- [x] 1.7 Signing in lands on `/trips/new`; `/` for a signed-in user redirects there — b21371f
+- [x] 1.8 `/trips` shows only the list and a "Plan a new trip" action; `/trips/new` shows only the generator — b21371f
+- [x] 1.9 Header highlights "My trips" on `/trips` and "New trip" on `/trips/new`, never both — b21371f
+- [x] 1.10 Accepting a plan lands on `/trips` with the new trip in the list — b21371f
 
 ### Phase 2: Post-save hand-off and list status
 
