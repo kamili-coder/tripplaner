@@ -302,15 +302,15 @@ No data or schema changes. Bookmarks to `/trips#new-trip` open the list at `/tri
 
 #### Automated
 
-- [x] 3.1 Lint passes: `npm run lint`
-- [x] 3.2 UI literal scan passes: `npm run lint:ui`
-- [x] 3.3 Unit and API tests pass: `npm test`
-- [x] 3.4 Production build succeeds: `npm run build`
-- [x] 3.5 Smoke passes: `npm run smoke`
-- [x] 3.6 Playwright suite passes including the unsaved-plan spec: `npx playwright test`
+- [x] 3.1 Lint passes: `npm run lint` — ab46555
+- [x] 3.2 UI literal scan passes: `npm run lint:ui` — ab46555
+- [x] 3.3 Unit and API tests pass: `npm test` — ab46555
+- [x] 3.4 Production build succeeds: `npm run build` — ab46555
+- [x] 3.5 Smoke passes: `npm run smoke` — ab46555
+- [x] 3.6 Playwright suite passes including the unsaved-plan spec: `npx playwright test` — ab46555
 
 #### Manual
 
-- [x] 3.7 Header link, reload and tab close each show the browser confirmation during loading and during review, and Stay keeps the plan
-- [x] 3.8 Discard and a successful Accept leave without any confirmation
-- [x] 3.9 No confirmation on `/trips`, on the empty form, or after a generation error
+- [x] 3.7 Header link, reload and tab close each show the browser confirmation during loading and during review, and Stay keeps the plan — ab46555
+- [x] 3.8 Discard and a successful Accept leave without any confirmation — ab46555
+- [x] 3.9 No confirmation on `/trips`, on the empty form, or after a generation error — ab46555
