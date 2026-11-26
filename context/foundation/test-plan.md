@@ -75,6 +75,7 @@ orchestrator updates Status as artifacts appear on disk.
 | 2   | Plan persistence               | Prove an accepted plan lands in the database whole and is never overwritten              | #2                      | integration (local Supabase)        | complete | context/changes/testing-plan-persistence/          |
 | 3   | Data isolation, auth and abuse | Prove account B cannot touch account A's plans, routes are protected, input is validated | #3, #4, #5              | integration, extended smoke         | complete | context/changes/testing-data-isolation-auth-abuse/ |
 | 4   | Quality-gates wiring           | Lock the floor: tests in CI and pre-commit, secret check on the bundle                   | #6 + hardening of #1–#5 | gates                               | complete | context/changes/testing-quality-gates-wiring/      |
+| 5   | Browser-level (E2E)            | Prove the auth gate, the visible Gemini failure and plan persistence through the real UI | #4, #1, #2              | e2e (Playwright, mocked Gemini)     | complete | PR #7, #8 (no change folder)                       |
 
 An AI-native layer is deliberately not included: deterministic tests give
 enough signal for these risks, and a vision model would add none.
