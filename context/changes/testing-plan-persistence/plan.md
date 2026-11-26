@@ -299,9 +299,9 @@ No schema or data changes. `src/db/database.types.ts` is only imported for types
 
 #### Automated
 
-- [x] 2.1 Happy-path test passes: `npm run test:db`
-- [x] 2.2 Rejected-input cases pass (0 rows for each): `npm run test:db`
-- [x] 2.3 Linting passes: `npm run lint`
+- [x] 2.1 Happy-path test passes: `npm run test:db` — 58430c6
+- [x] 2.2 Rejected-input cases pass (0 rows for each): `npm run test:db` — 58430c6
+- [x] 2.3 Linting passes: `npm run lint` — 58430c6
 
 #### Manual
 
@@ -311,15 +311,15 @@ No schema or data changes. `src/db/database.types.ts` is only imported for types
 
 #### Automated
 
-- [ ] 3.1 DB-error case leaves 0 trips and 0 points: `npm run test:db`
-- [ ] 3.2 Exception-path orphan is pinned (1 trip, 0 points): `npm run test:db`
-- [ ] 3.3 Failed-cleanup orphan is pinned (1 trip, 0 points): `npm run test:db`
-- [ ] 3.4 Linting passes: `npm run lint`
+- [x] 3.1 DB-error case leaves 0 trips and 0 points: `npm run test:db`
+- [x] 3.2 Exception-path orphan is pinned (1 trip, 0 points): `npm run test:db`
+- [x] 3.3 Failed-cleanup orphan is pinned (1 trip, 0 points): `npm run test:db`
+- [x] 3.4 Linting passes: `npm run lint`
 
 #### Manual
 
-- [ ] 3.5 Mutation check: temporarily remove the cleanup `delete` (L114) in the route, confirm the DB-error test fails, then revert the change
-- [ ] 3.6 Both pinned tests are clearly labelled KNOWN GAP and point to the possible RPC fix
+- [x] 3.5 Mutation check: temporarily remove the cleanup `delete` (L114) in the route, confirm the DB-error test fails, then revert the change
+- [x] 3.6 Both pinned tests are clearly labelled KNOWN GAP and point to the possible RPC fix
 
 ### Phase 4: No overwrite and CI wiring
 
