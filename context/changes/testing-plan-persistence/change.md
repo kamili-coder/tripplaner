@@ -1,7 +1,7 @@
 ---
 change_id: testing-plan-persistence
 title: Test plan persistence (rollout Phase 2)
-status: implementing
+status: implemented
 created: 2026-11-26
 updated: 2026-11-26
 archived_at: null

@@ -325,12 +325,12 @@ No schema or data changes. `src/db/database.types.ts` is only imported for types
 
 #### Automated
 
-- [x] 4.1 Two-accepts test passes: `npm run test:db`
-- [x] 4.2 Whole DB suite passes through the runner: `npm run test:db`
-- [x] 4.3 Default suite and lint pass: `npm test`, `npm run lint`
-- [x] 4.4 CI workflow contains the DB step in the smoke job: `grep -n "test:db" .github/workflows/ci.yml`
+- [x] 4.1 Two-accepts test passes: `npm run test:db` — 156a8f6
+- [x] 4.2 Whole DB suite passes through the runner: `npm run test:db` — 156a8f6
+- [x] 4.3 Default suite and lint pass: `npm test`, `npm run lint` — 156a8f6
+- [x] 4.4 CI workflow contains the DB step in the smoke job: `grep -n "test:db" .github/workflows/ci.yml` — 156a8f6
 
 #### Manual
 
-- [ ] 4.5 The CI `smoke` job on the pull request is green and its log shows the DB tests actually executed (not skipped)
-- [x] 4.6 `test-plan.md` §3, §4, §5, §6.2 and §6.6 read correctly and match what shipped
+- [x] 4.5 The CI `smoke` job on the pull request is green and its log shows the DB tests actually executed (not skipped) — 156a8f6
+- [x] 4.6 `test-plan.md` §3, §4, §5, §6.2 and §6.6 read correctly and match what shipped — 156a8f6
