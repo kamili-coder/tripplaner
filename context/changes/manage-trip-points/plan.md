@@ -315,38 +315,38 @@ No migration and no data change. Existing trips already satisfy `1 ≤ day_numbe
 
 #### Automated
 
-- [x] 1.1 Unit/API tests pass: `npm test`
-- [x] 1.2 DB isolation and delete tests pass against local Supabase: `npm run test:db`
-- [x] 1.3 Linting passes: `npm run lint`
-- [x] 1.4 UI literal scan passes: `npm run lint:ui`
-- [x] 1.5 Production build succeeds: `npm run build`
-- [x] 1.6 E2E delete spec passes: `E2E_PORT=4399 npx playwright test delete-trip-and-point`
+- [x] 1.1 Unit/API tests pass: `npm test` — 5f33acb
+- [x] 1.2 DB isolation and delete tests pass against local Supabase: `npm run test:db` — 5f33acb
+- [x] 1.3 Linting passes: `npm run lint` — 5f33acb
+- [x] 1.4 UI literal scan passes: `npm run lint:ui` — 5f33acb
+- [x] 1.5 Production build succeeds: `npm run build` — 5f33acb
+- [x] 1.6 E2E delete spec passes: `E2E_PORT=4399 npx playwright test delete-trip-and-point` — 5f33acb
 
 #### Manual
 
-- [x] 1.7 Delete confirmation appears inline, Escape and Cancel keep the item, confirm removes it and the list refreshes
-- [x] 1.8 Deleting every point of a day leaves the day visible with "No places yet"
-- [x] 1.9 Deleting a trip removes it and its points; the empty state appears after the last trip
-- [x] 1.10 Keyboard-only: focus lands on the day heading / "Your trips" heading after a delete
+- [x] 1.7 Delete confirmation appears inline, Escape and Cancel keep the item, confirm removes it and the list refreshes — 5f33acb
+- [x] 1.8 Deleting every point of a day leaves the day visible with "No places yet" — 5f33acb
+- [x] 1.9 Deleting a trip removes it and its points; the empty state appears after the last trip — 5f33acb
+- [x] 1.10 Keyboard-only: focus lands on the day heading / "Your trips" heading after a delete — 5f33acb
 
 ### Phase 2: Add and edit a point (S-02)
 
 #### Automated
 
-- [ ] 2.1 Unit/API tests pass: `npm test`
-- [ ] 2.2 DB isolation and write tests pass against local Supabase: `npm run test:db`
-- [ ] 2.3 Linting passes: `npm run lint`
-- [ ] 2.4 UI literal scan passes: `npm run lint:ui`
-- [ ] 2.5 Production build succeeds: `npm run build`
-- [ ] 2.6 E2E add/edit spec passes: `E2E_PORT=4399 npx playwright test add-and-edit-point`
+- [x] 2.1 Unit/API tests pass: `npm test`
+- [x] 2.2 DB isolation and write tests pass against local Supabase: `npm run test:db`
+- [x] 2.3 Linting passes: `npm run lint`
+- [x] 2.4 UI literal scan passes: `npm run lint:ui`
+- [x] 2.5 Production build succeeds: `npm run build`
+- [x] 2.6 E2E add/edit spec passes: `E2E_PORT=4399 npx playwright test add-and-edit-point`
 
 #### Manual
 
-- [ ] 2.7 Add a point to a day and to an empty day; it appears last and survives a reload
-- [ ] 2.8 Edit a point; cancel and Escape restore the original text
-- [ ] 2.9 Empty name and over-long values show a clear message and nothing is saved
-- [ ] 2.10 Keyboard-only: focus returns to the opening control after save or cancel
-- [ ] 2.11 The unsaved plan review on `/trips/new` looks and behaves exactly as before
+- [x] 2.7 Add a point to a day and to an empty day; it appears last and survives a reload
+- [x] 2.8 Edit a point; cancel and Escape restore the original text
+- [x] 2.9 Empty name and over-long values show a clear message and nothing is saved
+- [x] 2.10 Keyboard-only: focus returns to the opening control after save or cancel
+- [x] 2.11 The unsaved plan review on `/trips/new` looks and behaves exactly as before
 
 ### Phase 3: Visual gate and close-out
 

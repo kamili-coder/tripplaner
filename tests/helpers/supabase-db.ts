@@ -96,6 +96,35 @@ export async function loadDeleteRoutes(
   return { deleteTrip: trip.DELETE, deletePoint: point.DELETE };
 }
 
+/** Fresh imports of the add (POST) and edit (PATCH) point routes whose Supabase client is the one the factory returns. */
+export async function loadPointWriteRoutes(
+  clientFactory: () => unknown,
+): Promise<{ addPoint: APIRoute; editPoint: APIRoute }> {
+  vi.resetModules();
+  vi.doMock("@/lib/supabase", () => ({ createClient: () => clientFactory() }));
+  const add = await import("@/pages/api/trips/[id]/points/index");
+  const edit = await import("@/pages/api/trips/[id]/points/[pointId]");
+  return { addPoint: add.POST, editPoint: edit.PATCH };
+}
+
+/** Calls a route that takes a JSON body (add/edit point) with a minimal fake Astro context. */
+export function callWithBody(
+  route: APIRoute,
+  options: { user: { id: string } | null; params: Record<string, string>; method: "POST" | "PATCH"; body: unknown },
+): Promise<Response> {
+  const context = {
+    locals: { user: options.user },
+    params: options.params,
+    request: new Request("http://localhost/api/trips", {
+      method: options.method,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(options.body),
+    }),
+    cookies: {},
+  } as unknown as RouteContext;
+  return Promise.resolve(route(context));
+}
+
 /** Calls a DELETE route with a minimal fake Astro context. `user: null` simulates no session. */
 export function callDelete(
   route: APIRoute,

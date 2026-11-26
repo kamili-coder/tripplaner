@@ -1,4 +1,5 @@
 import { useCallback, useMemo } from "react";
+import type { AddPointRequest, UpdatePointRequest } from "@/types";
 
 export type MutationResult =
   /** `notice` is set when the target was already gone (404): refresh the list, but say so. */
@@ -7,9 +8,12 @@ export type MutationResult =
 export interface UseTripMutationsResult {
   deleteTrip: (tripId: string) => Promise<MutationResult>;
   deletePoint: (tripId: string, pointId: string) => Promise<MutationResult>;
+  addPoint: (tripId: string, body: AddPointRequest) => Promise<MutationResult>;
+  editPoint: (tripId: string, pointId: string, body: UpdatePointRequest) => Promise<MutationResult>;
 }
 
 const ALREADY_REMOVED = "That item was already removed.";
+const INVALID_POINT = "Check the name and description.";
 
 function failure(error: string, sessionExpired = false): MutationResult {
   return { ok: false, error, sessionExpired };
@@ -34,6 +38,32 @@ async function sendDelete(url: string, what: string): Promise<MutationResult> {
   }
 }
 
+/**
+ * Sends a JSON body and maps the outcome. 400 means the server rejected the name/description (it is the
+ * authority on the limits), so it reads as a field-level message; 404 means the trip or place is already gone.
+ */
+async function sendPointBody(
+  method: "POST" | "PATCH",
+  url: string,
+  body: unknown,
+  what: string,
+): Promise<MutationResult> {
+  try {
+    const response = await fetch(url, {
+      method,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    if (response.redirected) return failureMessage(401, what);
+    if (response.ok) return { ok: true };
+    if (response.status === 400) return failure(INVALID_POINT);
+    if (response.status === 404) return { ok: true, notice: ALREADY_REMOVED };
+    return failureMessage(response.status, what);
+  } catch {
+    return failure("Network error. Check your connection and try again.");
+  }
+}
+
 /** The fetch calls behind the trip edit controls, so components stay presentational. */
 export function useTripMutations(): UseTripMutationsResult {
   const deleteTrip = useCallback((tripId: string) => {
@@ -47,5 +77,21 @@ export function useTripMutations(): UseTripMutationsResult {
     );
   }, []);
 
-  return useMemo(() => ({ deleteTrip, deletePoint }), [deleteTrip, deletePoint]);
+  const addPoint = useCallback((tripId: string, body: AddPointRequest) => {
+    return sendPointBody("POST", `/api/trips/${encodeURIComponent(tripId)}/points`, body, "add the place");
+  }, []);
+
+  const editPoint = useCallback((tripId: string, pointId: string, body: UpdatePointRequest) => {
+    return sendPointBody(
+      "PATCH",
+      `/api/trips/${encodeURIComponent(tripId)}/points/${encodeURIComponent(pointId)}`,
+      body,
+      "update the place",
+    );
+  }, []);
+
+  return useMemo(
+    () => ({ deleteTrip, deletePoint, addPoint, editPoint }),
+    [deleteTrip, deletePoint, addPoint, editPoint],
+  );
 }

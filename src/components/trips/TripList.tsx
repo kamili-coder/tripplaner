@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { CalendarDays, ChevronDown, CircleAlert, RotateCcw, Sparkles } from "lucide-react";
+import { CalendarDays, ChevronDown, CircleAlert, Pencil, Plus, RotateCcw, Sparkles } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -7,6 +7,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import ConfirmDelete from "@/components/trips/ConfirmDelete";
 import DayPointsList from "@/components/trips/DayPointsList";
+import PointForm from "@/components/trips/PointForm";
+import { MAX_POINTS_PER_DAY } from "@/lib/services/itinerary-schema";
 import { useTripMutations, type MutationResult } from "@/components/hooks/useTripMutations";
 import type { UseTripsResult } from "@/components/hooks/useTrips";
 import { cn } from "@/lib/utils";
@@ -31,6 +33,11 @@ const dateFormatter = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", 
 const HIGHLIGHT_MS = 2500;
 const TRIP_TARGET = "trip";
 const noop = () => undefined;
+
+type OpenForm = { kind: "add"; dayNumber: number } | { kind: "edit"; pointId: string };
+
+const addKey = (dayNumber: number) => `add-${dayNumber}`;
+const editKey = (pointId: string) => `edit-${pointId}`;
 
 /**
  * Every day 1..day_count, so a day emptied by deleting its last point stays visible.
@@ -167,11 +174,58 @@ function TripItem({
   // Id of the point being deleted, or TRIP_TARGET for the whole trip; one request at a time.
   const [pendingTarget, setPendingTarget] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  // The one inline point form open in this trip (adding to a day, or editing a point), if any.
+  const [form, setForm] = useState<OpenForm | null>(null);
+  const [formPending, setFormPending] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
   const articleRef = useRef<HTMLElement>(null);
   const dayHeadings = useRef(new Map<number, HTMLHeadingElement>());
-  const { deleteTrip, deletePoint } = useTripMutations();
+  // Add/Edit buttons by key, so closing the form can hand focus back to the button that opened it.
+  const triggers = useRef(new Map<string, HTMLButtonElement>());
+  const focusAfterClose = useRef<string | null>(null);
+  const { deleteTrip, deletePoint, addPoint, editPoint } = useTripMutations();
   const days = daysForTrip(trip);
   const panelId = `trip-${trip.id}-points`;
+
+  useEffect(() => {
+    if (form !== null || focusAfterClose.current === null) return;
+    triggers.current.get(focusAfterClose.current)?.focus();
+    focusAfterClose.current = null;
+  }, [form]);
+
+  function openForm(next: OpenForm) {
+    setFormError(null);
+    setForm(next);
+  }
+
+  function closeForm(focusKey: string) {
+    focusAfterClose.current = focusKey;
+    setFormError(null);
+    setForm(null);
+  }
+
+  async function submitForm(open: OpenForm, request: Promise<MutationResult>, message: string, focusKey: string) {
+    setFormPending(true);
+    setFormError(null);
+    const result = await request;
+    setFormPending(false);
+    if (!result.ok) {
+      setFormError(result.error);
+      return;
+    }
+    // Only close the form this request was sent from; the user cannot open another while it is pending.
+    setForm((current) => (current === open ? null : current));
+    focusAfterClose.current = focusKey;
+    announce(result.notice ?? message);
+    onChanged();
+  }
+
+  function registerTrigger(key: string) {
+    return (element: HTMLButtonElement | null) => {
+      if (element) triggers.current.set(key, element);
+      else triggers.current.delete(key);
+    };
+  }
 
   async function runDelete(
     target: string,
@@ -255,17 +309,102 @@ function TripItem({
               if (element) dayHeadings.current.set(dayNumber, element);
               else dayHeadings.current.delete(dayNumber);
             }}
+            renderPointEditor={(point) => {
+              if (form?.kind !== "edit" || form.pointId !== point.id) return null;
+              const key = editKey(point.id);
+              return (
+                <PointForm
+                  initial={{ name: point.name, description: point.description }}
+                  submitLabel="Save"
+                  pending={formPending}
+                  error={formError}
+                  onSubmit={(values) => {
+                    void submitForm(
+                      form,
+                      editPoint(trip.id, point.id, { name: values.name, description: values.description }),
+                      "Place updated",
+                      key,
+                    );
+                  }}
+                  onCancel={() => {
+                    closeForm(key);
+                  }}
+                />
+              );
+            }}
             renderPointActions={(point) => (
-              <ConfirmDelete
-                label="Delete"
-                confirmLabel={`Delete ${point.name}`}
-                pending={pendingTarget === point.id}
-                error={errors[point.id]}
-                onConfirm={() => {
-                  void runDelete(point.id, deletePoint(trip.id, point.id), "Place deleted", point.day_number);
-                }}
-              />
+              <>
+                <Button
+                  ref={registerTrigger(editKey(point.id))}
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  aria-label={`Edit ${point.name}`}
+                  onClick={() => {
+                    openForm({ kind: "edit", pointId: point.id });
+                  }}
+                >
+                  <Pencil aria-hidden="true" className="size-4" />
+                  Edit
+                </Button>
+                <ConfirmDelete
+                  label="Delete"
+                  confirmLabel={`Delete ${point.name}`}
+                  pending={pendingTarget === point.id}
+                  error={errors[point.id]}
+                  onConfirm={() => {
+                    void runDelete(point.id, deletePoint(trip.id, point.id), "Place deleted", point.day_number);
+                  }}
+                />
+              </>
             )}
+            renderDayFooter={(day) => {
+              const key = addKey(day.day_number);
+              if (form?.kind === "add" && form.dayNumber === day.day_number) {
+                return (
+                  <div className="mt-3">
+                    <PointForm
+                      submitLabel="Add place"
+                      pending={formPending}
+                      error={formError}
+                      onSubmit={(values) => {
+                        void submitForm(
+                          form,
+                          addPoint(trip.id, {
+                            day_number: day.day_number,
+                            name: values.name,
+                            ...(values.description ? { description: values.description } : {}),
+                          }),
+                          "Place added",
+                          key,
+                        );
+                      }}
+                      onCancel={() => {
+                        closeForm(key);
+                      }}
+                    />
+                  </div>
+                );
+              }
+              return (
+                <div className="mt-3">
+                  <Button
+                    ref={registerTrigger(key)}
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    aria-label={`Add place to day ${day.day_number}`}
+                    disabled={day.points.length >= MAX_POINTS_PER_DAY}
+                    onClick={() => {
+                      openForm({ kind: "add", dayNumber: day.day_number });
+                    }}
+                  >
+                    <Plus aria-hidden="true" className="size-4" />
+                    Add place
+                  </Button>
+                </div>
+              );
+            }}
           />
           <div className="border-border mt-4 flex justify-end border-t pt-4">
             <ConfirmDelete

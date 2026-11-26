@@ -11,6 +11,8 @@ interface Props<P extends DayPointSummary> {
   dayClassName?: string;
   /** Controls rendered at the end of a point's row (a saved trip's delete button). */
   renderPointActions?: (point: P) => ReactNode;
+  /** Replaces a point's whole row when it returns a node (a saved trip's inline edit form). */
+  renderPointEditor?: (point: P) => ReactNode;
   /** Content rendered under a day's points (a saved trip's "add a place" control). */
   renderDayFooter?: (day: DayWithPoints<P>) => ReactNode;
   /** Ref callback for each day heading (made focusable), so a flow can move focus there after a change. */
@@ -29,6 +31,7 @@ export default function DayPointsList<P extends DayPointSummary = DayPointSummar
   headingLevel: Heading,
   dayClassName,
   renderPointActions,
+  renderPointEditor,
   renderDayFooter,
   registerDayHeading,
 }: Props<P>) {
@@ -53,16 +56,23 @@ export default function DayPointsList<P extends DayPointSummary = DayPointSummar
             <p className="text-muted-foreground text-sm">No places yet</p>
           ) : (
             <ul className="space-y-3">
-              {day.points.map((point, index) => (
-                <li key={pointKey(point, day.day_number, index)} className="flex flex-wrap items-start gap-3">
-                  <MapPin aria-hidden="true" className="text-muted-foreground mt-0.5 size-4 shrink-0" />
-                  <div className="min-w-0 flex-1">
-                    <p className="text-foreground font-medium">{point.name}</p>
-                    {point.description && <p className="text-muted-foreground text-sm">{point.description}</p>}
-                  </div>
-                  {renderPointActions?.(point)}
-                </li>
-              ))}
+              {day.points.map((point, index) => {
+                const editor = renderPointEditor?.(point);
+                return (
+                  <li key={pointKey(point, day.day_number, index)} className="flex flex-wrap items-start gap-3">
+                    {editor ?? (
+                      <>
+                        <MapPin aria-hidden="true" className="text-muted-foreground mt-0.5 size-4 shrink-0" />
+                        <div className="min-w-0 flex-1">
+                          <p className="text-foreground font-medium">{point.name}</p>
+                          {point.description && <p className="text-muted-foreground text-sm">{point.description}</p>}
+                        </div>
+                        {renderPointActions?.(point)}
+                      </>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
           )}
           {renderDayFooter?.(day)}

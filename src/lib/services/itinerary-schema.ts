@@ -123,3 +123,25 @@ export function hasValidDayCount(plan: ItineraryPlan, dayCount: number): boolean
   }
   return true;
 }
+
+/** Body of `POST /api/trips/:id/points`; the strings are trimmed and an empty description is stored as null. */
+export const addPointRequestSchema = z
+  .object({
+    day_number: z.number().int().min(1),
+    name: z.string().trim().min(1).max(MAX_POINT_NAME_LENGTH),
+    description: z.string().trim().max(MAX_POINT_DESCRIPTION_LENGTH).optional(),
+  })
+  .strict();
+
+/** Body of `PATCH /api/trips/:id/points/:pointId`; `.strict()` keeps day, order and coordinates read-only. */
+export const updatePointRequestSchema = z
+  .object({
+    name: z.string().trim().min(1).max(MAX_POINT_NAME_LENGTH),
+    description: z.string().trim().max(MAX_POINT_DESCRIPTION_LENGTH).nullable().optional(),
+  })
+  .strict();
+
+/** A trimmed description that is empty is stored as null, never as an empty string. */
+export function emptyToNull(value: string): string | null {
+  return value === "" ? null : value;
+}
