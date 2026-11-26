@@ -9,7 +9,7 @@ main_goal: speed
 top_blocker: capacity
 milestone_id: first-usable-trip-plan
 milestone_seq: 1
-milestone_status: open
+milestone_status: done
 ---
 
 # Roadmap: TripPlanner
@@ -21,7 +21,7 @@ milestone_status: open
 
 ## Milestone
 
-**M-1: First usable trip-plan flow** — Status: open
+**M-1: First usable trip-plan flow** — Status: done
 
 - **Intent:** Prove the core hypothesis — that a city + day-count input can return an AI-generated, day-grouped itinerary the builder actually wants to save and reuse — while shipping the must-have generate/accept/save/list loop before the 2026-12-06 hard deadline.
 - **Source materials:** `context/foundation/prd.md` (v1)
@@ -126,10 +126,10 @@ Foundations below assume these are present and do NOT re-scaffold them.
 
 | Roadmap ID | Change ID | Suggested issue title | Ready for `/10x-plan` | Notes |
 | --- | --- | --- | --- | --- |
-| F-01 | trip-data-schema | Add trips/trip_points schema with per-user RLS | yes | Run `/10x-plan trip-data-schema` |
-| F-02 | production-deploy-pipeline | Wire real `wrangler deploy` step with production secrets | yes | Run `/10x-plan production-deploy-pipeline` |
-| S-01 | generate-and-save-trip-plan | Generate, review, accept, and save a trip plan | no | Blocked on F-01 landing first |
-| S-02 | manage-trip-points | Add, edit and delete points; delete a saved trip | yes | Planned (`context/changes/manage-trip-points/`); run `/10x-implement manage-trip-points phase 1` |
+| F-01 | trip-data-schema | Add trips/trip_points schema with per-user RLS | no | Done — archived 2026-09-26 |
+| F-02 | production-deploy-pipeline | Wire real `wrangler deploy` step with production secrets | no | Done — archived 2026-09-26 |
+| S-01 | generate-and-save-trip-plan | Generate, review, accept, and save a trip plan | no | Done — archived 2026-09-28 |
+| S-02 | manage-trip-points | Add, edit and delete points; delete a saved trip | no | Done — archived 2026-11-26 |
 
 This table is the clean handoff to Jira/Linear or any MCP-backed backlog. Include one row for every `F-NN` and `S-NN`. It should be compact enough to copy into issues, but it must not duplicate the detailed roadmap body.
 
@@ -146,7 +146,7 @@ _None — the PRD reports no open questions (quality cross-check: accepted), and
 
 ## Milestone History
 
-_Empty — this is the first milestone._
+- **M-1: First usable trip-plan flow** (`first-usable-trip-plan`) — closed 2026-11-26. A signed-in user can generate an AI day-grouped plan, accept and save it, list their trips, and add, edit and delete points or whole trips.
 
 ## Done
 
