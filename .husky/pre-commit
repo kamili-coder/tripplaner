@@ -1,1 +1,6 @@
 npx lint-staged
+
+# Hook proof tests are slow (~70 s): run only when the hooks or their tests are staged.
+if git diff --cached --name-only | grep -qE '^(\.claude/hooks/|\.claude/settings\.json$|tests/hooks/)'; then
+  npm run test:hooks
+fi
