@@ -6,15 +6,17 @@ interface Props {
   title: string;
   /** Overrides the signed-in email in the header; only for fixture pages such as the dev kitchen sink. */
   userEmail?: string;
+  /** Vertically centers the page content in the space under the header. */
+  centered?: boolean;
 }
 
-const { title, userEmail } = Astro.props;
+const { title, userEmail, centered = false } = Astro.props;
 ---
 
 <Layout title={title}>
-  <div class="bg-background text-foreground min-h-screen">
+  <div class="bg-background text-foreground flex min-h-screen flex-col">
     <AppHeader userEmail={userEmail} />
-    <main class="mx-auto w-full max-w-3xl px-4 py-8">
+    <main class:list={["mx-auto w-full max-w-3xl flex-1 px-4 py-8", centered && "flex flex-col justify-center"]}>
       <slot />
     </main>
   </div>

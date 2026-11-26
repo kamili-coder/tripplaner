@@ -13,11 +13,11 @@ export async function waitForHydration(page: Page): Promise<void> {
 export const GEMINI_MOCK_URL = `http://localhost:${process.env.E2E_GEMINI_MOCK_PORT ?? 3199}`;
 
 /**
- * Opens /trips and submits the generator form. Not idempotent-safe to retry, so it waits for
+ * Opens /trips/new and submits the generator form. Not idempotent-safe to retry, so it waits for
  * hydration once instead. The mock picks the failure mode from the city name ("busy", "malformed").
  */
 export async function submitGeneration(page: Page, city: string, days: number): Promise<void> {
-  await page.goto("/trips");
+  await page.goto("/trips/new");
   await waitForHydration(page);
   await page.getByRole("textbox", { name: "City" }).fill(city);
   await page.getByRole("spinbutton", { name: "Number of days" }).fill(String(days));

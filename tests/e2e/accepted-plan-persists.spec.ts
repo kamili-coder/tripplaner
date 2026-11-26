@@ -33,6 +33,8 @@ test.describe("accepted plan persists", () => {
     );
     await page.getByRole("button", { name: "Accept" }).click();
     expect((await saved).status()).toBe(201);
+    // Accept navigates to the list; /trips/new also starts with /trips, so wait for the exact path.
+    await page.waitForURL((url) => url.pathname === "/trips");
     await expect(page.getByRole("article", { name: city })).toBeVisible();
 
     // A real reload re-renders the list from the server, not from client state.

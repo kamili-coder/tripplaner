@@ -27,7 +27,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
   const normalizedPath =
     context.url.pathname.length > 1 ? context.url.pathname.replace(/\/+$/, "") : context.url.pathname;
   if (context.locals.user && GUEST_ONLY_ROUTES.includes(normalizedPath)) {
-    return context.redirect("/trips");
+    return context.redirect("/trips/new");
   }
 
   if (PROTECTED_ROUTES.some((route) => normalizedPath.startsWith(route))) {

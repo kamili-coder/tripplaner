@@ -62,6 +62,8 @@ const steps = [
     () => request("/api/trips", { method: "POST", json: { city: "Paris", day_count: 1, days: [] } }),
     { status: 401 },
   ],
+  ["anonymous /trips/new never serves content", () => request("/trips/new"), denied],
+  ["anonymous /trips/new/ (trailing slash) never serves content", () => request("/trips/new/"), denied],
   ["anonymous /trips/ (trailing slash) never serves content", () => request("/trips/"), denied],
   ["anonymous /%74rips (encoded) never serves content", () => request("/%74rips"), denied],
   ["anonymous //trips (double slash) never serves content", () => request("//trips"), denied],
@@ -88,15 +90,15 @@ const steps = [
   [
     "signup creates account and session",
     () => request("/api/auth/signup", { method: "POST", form: { email, password } }),
-    { status: 302, location: "/trips" },
+    { status: 302, location: "/trips/new" },
   ],
-  ["home redirects signed-in user to trips", () => request("/"), { status: 302, location: "/trips" }],
-  ["signin page redirects signed-in user", () => request("/auth/signin"), { status: 302, location: "/trips" }],
-  ["signup page redirects signed-in user", () => request("/auth/signup"), { status: 302, location: "/trips" }],
+  ["home redirects signed-in user to trips", () => request("/"), { status: 302, location: "/trips/new" }],
+  ["signin page redirects signed-in user", () => request("/auth/signin"), { status: 302, location: "/trips/new" }],
+  ["signup page redirects signed-in user", () => request("/auth/signup"), { status: 302, location: "/trips/new" }],
   [
     "signin page with trailing slash redirects signed-in user",
     () => request("/auth/signin/"),
-    { status: 302, location: "/trips" },
+    { status: 302, location: "/trips/new" },
   ],
   [
     "signout after signup",
@@ -111,9 +113,10 @@ const steps = [
   [
     "signin accepts correct password",
     () => request("/api/auth/signin", { method: "POST", form: { email, password } }),
-    { status: 302, location: "/trips" },
+    { status: 302, location: "/trips/new" },
   ],
   ["trips renders for signed-in user", () => request("/trips"), { status: 200 }],
+  ["trips/new renders for signed-in user", () => request("/trips/new"), { status: 200 }],
   ["signed-in GET /api/trips is not rejected", () => request("/api/trips"), { status: 200 }],
   [
     "signed-in POST /api/trips/generate passes auth (invalid body -> 400, no Gemini call)",

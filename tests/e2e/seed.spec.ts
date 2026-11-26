@@ -30,13 +30,13 @@ test("auth gate: anonymous /trips redirects to sign-in, and a signed-in session 
   await page.getByRole("textbox", { name: "Password" }).fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
 
-  await expect(page).toHaveURL(/\/trips$/);
+  await expect(page).toHaveURL(/\/trips\/new$/);
   await expect(page.getByRole("heading", { name: "Plan a trip" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
 
   // The session lives in a cookie read by SSR middleware: a real reload must not log the user out.
   await page.reload();
-  await expect(page).toHaveURL(/\/trips$/);
+  await expect(page).toHaveURL(/\/trips\/new$/);
   await expect(page.getByRole("heading", { name: "Plan a trip" })).toBeVisible();
 
   // Cleanup: nothing to clean up (no data is created). Deliberately no sign-out: it would

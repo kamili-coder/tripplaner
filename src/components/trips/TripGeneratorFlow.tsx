@@ -3,14 +3,9 @@ import GeneratorForm from "@/components/trips/GeneratorForm";
 import PlanReview from "@/components/trips/PlanReview";
 import { useTripGenerationForm } from "@/components/hooks/useTripGenerationForm";
 import { MAX_TRIP_DAYS, MIN_TRIP_DAYS } from "@/lib/services/itinerary-schema";
-import type { ApiErrorResponse, GeneratedTripPlan, GenerateTripRequest, TripWithPoints } from "@/types";
+import type { ApiErrorResponse, GeneratedTripPlan, GenerateTripRequest } from "@/types";
 
 type Status = "idle" | "loading" | "review" | "error";
-
-interface Props {
-  /** Called after a plan has been accepted and saved, with the persisted trip (`null` if the response was unreadable). */
-  onTripSaved?: (trip: TripWithPoints | null) => void;
-}
 
 async function readErrorCode(response: Response): Promise<string | undefined> {
   try {
@@ -18,16 +13,6 @@ async function readErrorCode(response: Response): Promise<string | undefined> {
     return body?.error;
   } catch {
     return undefined;
-  }
-}
-
-/** The 201 body of `POST /api/trips` is the persisted trip with its points; `null` if it can't be read. */
-async function readSavedTrip(response: Response): Promise<TripWithPoints | null> {
-  try {
-    const body = (await response.json()) as Partial<TripWithPoints> | null;
-    return body && typeof body.id === "string" && Array.isArray(body.trip_points) ? (body as TripWithPoints) : null;
-  } catch {
-    return null;
   }
 }
 
@@ -57,7 +42,7 @@ function saveErrorMessage(status: number): string {
 
 const NETWORK_ERROR = "Network error. Check your connection and try again.";
 
-export default function TripGeneratorFlow({ onTripSaved }: Props) {
+export default function TripGeneratorFlow() {
   const form = useTripGenerationForm();
   const [status, setStatus] = useState<Status>("idle");
   const [submitted, setSubmitted] = useState<GenerateTripRequest | null>(null);
@@ -69,10 +54,9 @@ export default function TripGeneratorFlow({ onTripSaved }: Props) {
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saveSessionExpired, setSaveSessionExpired] = useState(false);
-  const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const reviewHeadingRef = useRef<HTMLHeadingElement>(null);
   const cityInputRef = useRef<HTMLInputElement>(null);
-  // Set by Accept/Discard: the review unmounts, so focus goes back to the form instead of <body>.
+  // Set by Discard: the review unmounts, so focus goes back to the form instead of <body>.
   const returnFocusToForm = useRef(false);
 
   // The form unmounts when the review appears; move focus so keyboard users are not dropped at <body>.
@@ -82,7 +66,6 @@ export default function TripGeneratorFlow({ onTripSaved }: Props) {
     if (status === "error") cityInputRef.current?.focus({ preventScroll: true });
     if (status === "idle" && returnFocusToForm.current) {
       returnFocusToForm.current = false;
-      // preventScroll: after Accept the list scrolls to the highlighted new trip.
       cityInputRef.current?.focus({ preventScroll: true });
     }
   }, [status]);
@@ -92,7 +75,6 @@ export default function TripGeneratorFlow({ onTripSaved }: Props) {
     setStatus("loading");
     setError(null);
     setSessionExpired(false);
-    setSuccessMessage(null);
 
     try {
       const response = await fetch("/api/trips/generate", {
@@ -160,15 +142,8 @@ export default function TripGeneratorFlow({ onTripSaved }: Props) {
         return;
       }
 
-      const savedTrip = await readSavedTrip(response);
-
-      setPlan(null);
-      setSubmitted(null);
-      form.reset();
-      setSuccessMessage(`Your ${plan.day_count}-day trip to ${plan.city} has been saved.`);
-      returnFocusToForm.current = true;
-      setStatus("idle");
-      onTripSaved?.(savedTrip);
+      // The trip is saved: continue on the list page (a full document load, so no state to reset here).
+      window.location.assign("/trips");
     } catch {
       setSaveError(NETWORK_ERROR);
     } finally {
@@ -191,7 +166,6 @@ export default function TripGeneratorFlow({ onTripSaved }: Props) {
   if (isLoading && submitted) announcement = `Generating a ${submitted.day_count}-day plan for ${submitted.city}.`;
   else if (status === "review" && plan)
     announcement = `Your ${plan.day_count}-day plan for ${plan.city} is ready to review.`;
-  else if (successMessage) announcement = successMessage;
 
   // Rendered first by both views so it stays mounted across view switches and announcements are not missed.
   const liveRegion = (
@@ -230,7 +204,7 @@ export default function TripGeneratorFlow({ onTripSaved }: Props) {
         submitted={submitted}
         error={status === "error" ? error : null}
         sessionExpired={status === "error" && sessionExpired}
-        successMessage={successMessage}
+        successMessage={null}
         onCityChange={form.setCity}
         onDayCountChange={form.setDayCount}
         onSubmit={handleSubmit}

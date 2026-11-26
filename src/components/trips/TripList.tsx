@@ -79,7 +79,7 @@ export default function TripList({
             </p>
           </div>
           <Button asChild>
-            <a href="#new-trip">
+            <a href="/trips/new">
               <Sparkles className="size-4" />
               Plan your first trip
             </a>
