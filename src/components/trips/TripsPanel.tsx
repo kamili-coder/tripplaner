@@ -1,10 +1,17 @@
 import React from "react";
+import { CircleCheck } from "lucide-react";
 import TripList from "@/components/trips/TripList";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { useSavedTripId } from "@/components/hooks/useSavedTripId";
 import { useTrips } from "@/components/hooks/useTrips";
+import { findSavedTrip, savedTripMessage } from "@/lib/saved-trip";
 
 export default function TripsPanel() {
   const { trips, isLoading, error, sessionExpired, refresh } = useTrips();
+  const savedId = useSavedTripId();
+  // Only a trip that is really in the user's list is highlighted and announced; any other id is ignored.
+  const savedTrip = findSavedTrip(trips, savedId);
 
   return (
     <section aria-labelledby="saved-trips-heading">
@@ -18,12 +25,20 @@ export default function TripsPanel() {
             Your trips
           </h2>
         </CardHeader>
-        <CardContent>
+        <CardContent className="space-y-4">
+          {savedTrip && (
+            // No alert role: the status role announces the message once, on arrival.
+            <Alert variant="success" role="status">
+              <CircleCheck aria-hidden="true" />
+              <AlertDescription>{savedTripMessage(savedTrip)}</AlertDescription>
+            </Alert>
+          )}
           <TripList
             trips={trips}
             isLoading={isLoading}
             error={error}
             sessionExpired={sessionExpired}
+            newTripId={savedTrip?.id ?? null}
             onRetry={refresh}
           />
         </CardContent>

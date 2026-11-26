@@ -284,19 +284,19 @@ No data or schema changes. Bookmarks to `/trips#new-trip` open the list at `/tri
 
 #### Automated
 
-- [ ] 2.1 Lint passes: `npm run lint`
-- [ ] 2.2 UI literal scan passes: `npm run lint:ui`
-- [ ] 2.3 Unit and API tests pass, including the new helper test: `npm test`
-- [ ] 2.4 Production build succeeds: `npm run build`
-- [ ] 2.5 Playwright suite passes with the highlight and status assertions: `npx playwright test`
+- [x] 2.1 Lint passes: `npm run lint`
+- [x] 2.2 UI literal scan passes: `npm run lint:ui`
+- [x] 2.3 Unit and API tests pass, including the new helper test: `npm test`
+- [x] 2.4 Production build succeeds: `npm run build`
+- [x] 2.5 Playwright suite passes with the highlight and status assertions: `npx playwright test`
 
 #### Manual
 
-- [ ] 2.6 After Accept the list opens with the new trip expanded, ringed for about 2.5 s, and the status message shown
-- [ ] 2.7 Reload of `/trips` afterwards shows no highlight, no message and no `saved` parameter
-- [ ] 2.8 `/trips?saved=<random-id>` highlights and announces nothing and shows no error
-- [ ] 2.9 Screen reader announces the saved message on arrival (spot check)
-- [ ] 2.10 Kitchen sink shows the new status state in light theme at desktop and mobile widths
+- [x] 2.6 After Accept the list opens with the new trip expanded, ringed for about 2.5 s, and the status message shown
+- [x] 2.7 Reload of `/trips` afterwards shows no highlight, no message and no `saved` parameter
+- [x] 2.8 `/trips?saved=<random-id>` highlights and announces nothing and shows no error
+- [x] 2.9 Screen reader announces the saved message on arrival (spot check)
+- [x] 2.10 Kitchen sink shows the new status state in light theme at desktop and mobile widths
 
 ### Phase 3: Unsaved-plan warning and docs
 

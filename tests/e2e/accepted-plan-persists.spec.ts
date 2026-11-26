@@ -35,12 +35,21 @@ test.describe("accepted plan persists", () => {
     expect((await saved).status()).toBe(201);
     // Accept navigates to the list; /trips/new also starts with /trips, so wait for the exact path.
     await page.waitForURL((url) => url.pathname === "/trips");
-    await expect(page.getByRole("article", { name: city })).toBeVisible();
 
-    // A real reload re-renders the list from the server, not from client state.
-    await page.reload();
+    // The saved trip arrives expanded and announced; the one-shot `saved` parameter is removed from the address bar.
     const trip = page.getByRole("article", { name: city });
     await expect(trip).toBeVisible();
+    await expect(trip.getByRole("button", { name: city })).toHaveAttribute("aria-expanded", "true");
+    await expect(
+      page.getByRole("status").filter({ hasText: `Your 2-day trip to ${city} has been saved.` }),
+    ).toBeVisible();
+    await expect.poll(() => new URL(page.url()).searchParams.has("saved")).toBe(false);
+
+    // A real reload re-renders the list from the server, not from client state: the trip stays, the message does not.
+    await page.reload();
+    await expect(trip).toBeVisible();
+    await expect(trip.getByRole("button", { name: city })).toHaveAttribute("aria-expanded", "false");
+    await expect(page.getByText(`Your 2-day trip to ${city} has been saved.`)).toHaveCount(0);
     await trip.getByRole("button", { name: city }).click();
     for (const day of [1, 2]) {
       for (const stop of [1, 2]) {

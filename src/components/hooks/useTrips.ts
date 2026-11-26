@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { TripWithPoints } from "@/types";
 
 export interface UseTripsResult {
@@ -8,8 +8,6 @@ export interface UseTripsResult {
   error: string | null;
   /** True when `error` comes from an expired session (401 or a redirect to sign-in). */
   sessionExpired: boolean;
-  /** Shows a just-saved trip at the top immediately, without waiting for a re-fetch. */
-  addTrip: (trip: TripWithPoints) => void;
   /** Re-fetches the list; the previous list stays visible while the refresh is in flight. */
   refresh: () => void;
 }
@@ -27,8 +25,6 @@ export function useTrips(): UseTripsResult {
   const [settledKey, setSettledKey] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [sessionExpired, setSessionExpired] = useState(false);
-  // Trips added locally after a save; kept on top if a fetch that started before the save resolves without them.
-  const addedTripsRef = useRef<TripWithPoints[]>([]);
 
   useEffect(() => {
     // Aborting on re-run/unmount keeps a slower, older response from overwriting a newer one.
@@ -55,11 +51,7 @@ export function useTrips(): UseTripsResult {
           return;
         }
 
-        const fetched = body as TripWithPoints[];
-        const fetchedIds = new Set(fetched.map((t) => t.id));
-        // Once the server returns a locally added trip, it no longer needs protecting.
-        addedTripsRef.current = addedTripsRef.current.filter((t) => !fetchedIds.has(t.id));
-        setTrips([...addedTripsRef.current, ...fetched]);
+        setTrips(body as TripWithPoints[]);
         setError(null);
         setSessionExpired(false);
       } catch {
@@ -77,14 +69,9 @@ export function useTrips(): UseTripsResult {
     };
   }, [refreshKey]);
 
-  const addTrip = useCallback((trip: TripWithPoints) => {
-    addedTripsRef.current = [trip, ...addedTripsRef.current.filter((t) => t.id !== trip.id)];
-    setTrips((current) => [trip, ...(current ?? []).filter((t) => t.id !== trip.id)]);
-  }, []);
-
   const refresh = useCallback(() => {
     setRefreshKey((key) => key + 1);
   }, []);
 
-  return { trips, isLoading: settledKey !== refreshKey, error, sessionExpired, addTrip, refresh };
+  return { trips, isLoading: settledKey !== refreshKey, error, sessionExpired, refresh };
 }

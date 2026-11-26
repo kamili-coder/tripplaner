@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import GeneratorForm from "@/components/trips/GeneratorForm";
 import PlanReview from "@/components/trips/PlanReview";
 import { useTripGenerationForm } from "@/components/hooks/useTripGenerationForm";
+import { savedTripUrl } from "@/lib/saved-trip";
 import { MAX_TRIP_DAYS, MIN_TRIP_DAYS } from "@/lib/services/itinerary-schema";
 import type { ApiErrorResponse, GeneratedTripPlan, GenerateTripRequest } from "@/types";
 
@@ -21,6 +22,16 @@ async function readGeneratedPlan(response: Response): Promise<GeneratedTripPlan 
   try {
     const body = (await response.json()) as Partial<GeneratedTripPlan> | null;
     return body && Array.isArray(body.days) ? (body as GeneratedTripPlan) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The id in the 201 body of `POST /api/trips`; `null` if the body can't be read (the trip is saved regardless). */
+async function readSavedTripId(response: Response): Promise<string | null> {
+  try {
+    const body = (await response.json()) as { id?: unknown } | null;
+    return typeof body?.id === "string" ? body.id : null;
   } catch {
     return null;
   }
@@ -143,7 +154,7 @@ export default function TripGeneratorFlow() {
       }
 
       // The trip is saved: continue on the list page (a full document load, so no state to reset here).
-      window.location.assign("/trips");
+      window.location.assign(savedTripUrl(await readSavedTripId(response)));
     } catch {
       setSaveError(NETWORK_ERROR);
     } finally {
@@ -204,7 +215,6 @@ export default function TripGeneratorFlow() {
         submitted={submitted}
         error={status === "error" ? error : null}
         sessionExpired={status === "error" && sessionExpired}
-        successMessage={null}
         onCityChange={form.setCity}
         onDayCountChange={form.setDayCount}
         onSubmit={handleSubmit}
