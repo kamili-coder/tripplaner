@@ -139,7 +139,7 @@ the relevant rollout phase ships; before that, it reads "TBD".
 
 ### 6.3 Adding an e2e test
 
-- Only for risks that need a browser (cross auth/routing/API/DB or exist only in the rendered UI). Chosen: #4 auth gate + session survives reload (seed, `tests/e2e/seed.spec.ts`, no mocks), #1 Gemini failure shown to the user as a visible error (needs a server-side Gemini mock), #2 accepted plan visible after a real reload (same mock). #3, #5, #6 stay in integration/smoke/bundle scan.
+- Only for risks that need a browser (cross auth/routing/API/DB or exist only in the rendered UI). Chosen: #4 auth gate + session survives reload (seed, `tests/e2e/seed.spec.ts`, no mocks), #1 Gemini failure shown to the user as a visible error (needs a server-side Gemini mock), #2 accepted plan saved whole and visible after a real reload (`tests/e2e/accepted-plan-persists.spec.ts`, same mock; cleanup through PostgREST as the E2E user, local Supabase only). #3, #5, #6 stay in integration/smoke/bundle scan.
 - Conventions: see "Project conventions (tripplaner)" in `.claude/skills/10x-e2e/references/e2e-quality-rules.md`; setup facts in `context/foundation/test-stack.md`.
 
 ### 6.4 Adding a test for a new API endpoint

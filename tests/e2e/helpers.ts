@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import { expect, type APIRequestContext, type Page } from "@playwright/test";
 
 /**
  * Astro React islands drop input typed before they hydrate. Every island has
@@ -22,4 +22,53 @@ export async function submitGeneration(page: Page, city: string, days: number): 
   await page.getByRole("textbox", { name: "City" }).fill(city);
   await page.getByRole("spinbutton", { name: "Number of days" }).fill(String(days));
   await page.getByRole("button", { name: "Generate plan" }).click();
+}
+
+export interface SavedTrip {
+  id: string;
+  city: string;
+  day_count: number;
+  trip_points: { name: string; day_number: number; order_index: number }[];
+}
+
+/**
+ * Direct, independent access to the LOCAL Supabase as the E2E user (password grant with the anon
+ * key; RLS applies). Used as the oracle for "what is really in the database" and for cleanup,
+ * because the app has no delete route. Refuses to run against anything but a local backend.
+ */
+async function supabaseAsE2EUser(request: APIRequestContext) {
+  const url = process.env.SUPABASE_URL;
+  const key = process.env.SUPABASE_KEY;
+  const email = process.env.E2E_USERNAME;
+  const password = process.env.E2E_PASSWORD;
+  if (!url || !key || !email || !password) throw new Error("SUPABASE_URL/KEY and E2E_USERNAME/PASSWORD must be set");
+  if (!["127.0.0.1", "localhost"].includes(new URL(url).hostname)) {
+    throw new Error("Refusing to touch a non-local Supabase from the E2E run");
+  }
+  const login = await request.post(`${url}/auth/v1/token?grant_type=password`, {
+    headers: { apikey: key },
+    data: { email, password },
+  });
+  await expect(login).toBeOK();
+  const { access_token } = (await login.json()) as { access_token: string };
+  return { rest: `${url}/rest/v1`, headers: { apikey: key, Authorization: `Bearer ${access_token}` } };
+}
+
+/** The user's saved trips for this exact city, with their points (an independent database read). */
+export async function readTripsByCity(request: APIRequestContext, city: string): Promise<SavedTrip[]> {
+  const db = await supabaseAsE2EUser(request);
+  const res = await request.get(`${db.rest}/trips`, {
+    headers: db.headers,
+    params: { select: "id,city,day_count,trip_points(name,day_number,order_index)", city: `eq.${city}` },
+  });
+  await expect(res).toBeOK();
+  return (await res.json()) as SavedTrip[];
+}
+
+/** Deletes the user's trips for this city (points cascade) and asserts nothing is left behind. */
+export async function deleteTripsByCity(request: APIRequestContext, city: string): Promise<void> {
+  const db = await supabaseAsE2EUser(request);
+  const res = await request.delete(`${db.rest}/trips`, { headers: db.headers, params: { city: `eq.${city}` } });
+  await expect(res).toBeOK();
+  expect(await readTripsByCity(request, city)).toEqual([]);
 }

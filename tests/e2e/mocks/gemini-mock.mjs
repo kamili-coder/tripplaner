@@ -5,6 +5,8 @@
 // The failure mode is chosen by the city the app puts in the prompt:
 //   "...busy..."      -> HTTP 503 every time (the model is overloaded)
 //   "...malformed..." -> HTTP 200 whose candidate text is not valid JSON
+//   "...happy..."     -> HTTP 200 with a schema-valid plan: one entry per requested day, 2 points each,
+//                        named "<city> day <d> stop <p>" so each test's data is unique and assertable
 // Any other request gets a 500 rather than a guess.
 //
 // GET /            -> 200 (so Playwright's webServer url check sees it is up)
@@ -57,6 +59,21 @@ http
 
         if (city.includes("busy")) {
           json(res, 503, { error: { code: 503, message: "The model is overloaded. Please try again later." } });
+          return;
+        }
+        if (city.includes("happy")) {
+          const dayCount = Number(/(\d+)-day/.exec(prompt)?.[1] ?? 1);
+          const days = Array.from({ length: dayCount }, (_, i) => ({
+            day_number: i + 1,
+            points: [1, 2].map((stop) => ({
+              name: `${city} day ${i + 1} stop ${stop}`,
+              description: `Mock stop ${stop} of day ${i + 1}`,
+              latitude: 50 + i + stop / 10,
+              longitude: 19 + i + stop / 10,
+            })),
+          }));
+          const text = JSON.stringify({ city_recognized: true, days });
+          json(res, 200, { candidates: [{ content: { parts: [{ text }] } }] });
           return;
         }
         if (city.includes("malformed")) {
