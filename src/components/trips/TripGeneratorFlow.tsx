@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import GeneratorForm from "@/components/trips/GeneratorForm";
 import PlanReview from "@/components/trips/PlanReview";
+import { useBeforeUnloadWarning } from "@/components/hooks/useBeforeUnloadWarning";
 import { useTripGenerationForm } from "@/components/hooks/useTripGenerationForm";
 import { savedTripUrl } from "@/lib/saved-trip";
 import { MAX_TRIP_DAYS, MIN_TRIP_DAYS } from "@/lib/services/itinerary-schema";
@@ -65,6 +66,8 @@ export default function TripGeneratorFlow() {
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saveSessionExpired, setSaveSessionExpired] = useState(false);
+  // An in-progress or unaccepted plan is lost on leaving the page, so ask the browser to confirm.
+  const { disarm: disarmUnloadWarning } = useBeforeUnloadWarning(status === "loading" || status === "review");
   const reviewHeadingRef = useRef<HTMLHeadingElement>(null);
   const cityInputRef = useRef<HTMLInputElement>(null);
   // Set by Discard: the review unmounts, so focus goes back to the form instead of <body>.
@@ -154,7 +157,10 @@ export default function TripGeneratorFlow() {
       }
 
       // The trip is saved: continue on the list page (a full document load, so no state to reset here).
-      window.location.assign(savedTripUrl(await readSavedTripId(response)));
+      // Disarm synchronously first: the plan is saved, so leaving must not prompt.
+      const savedId = await readSavedTripId(response);
+      disarmUnloadWarning();
+      window.location.assign(savedTripUrl(savedId));
     } catch {
       setSaveError(NETWORK_ERROR);
     } finally {

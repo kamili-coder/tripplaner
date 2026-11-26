@@ -12,7 +12,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `npm test` — Vitest suite in `tests/` (plain Node; `astro:env/server` mocked, global `fetch` stubbed at the Gemini edge). Test files go in `tests/`, never `src/pages/`; see `context/foundation/test-plan.md` §6.
 - `npm run smoke` — dependency-free auth-flow smoke test (`scripts/smoke.mjs`) against a running server, `BASE_URL` env (default `http://localhost:4321`). Run after dependency upgrades; CI runs it against the production preview with a local Supabase.
 
-Pre-commit hooks: husky + lint-staged runs `eslint --fix` on `*.{ts,tsx,astro}` and `prettier --write` on `*.{json,css,md}`, plus the UI literal scan (`lint:ui`) on the `/trips` view files, the auth screens and the kitchen sink (`src/pages/dev/*.astro`).
+Pre-commit hooks: husky + lint-staged runs `eslint --fix` on `*.{ts,tsx,astro}` and `prettier --write` on `*.{json,css,md}`, plus the UI literal scan (`lint:ui`) on the `/trips` and `/trips/new` view files (`src/pages/trips/*.astro`), the auth screens and the kitchen sink (`src/pages/dev/*.astro`).
 
 `npm test` runs the application tests; `smoke` remains the sanity check of the auth flow.
 
@@ -31,7 +31,7 @@ Full server-side rendering (`output: "server"` in `astro.config.mjs`). All pages
 - API endpoints: `src/pages/api/auth/{signin,signup,signout}.ts`
 - Auth pages: `src/pages/auth/{signin,signup,confirm-email}.astro`
 - Auth layout: signed-out pages render in `src/layouts/AuthLayout.astro` (card: `src/components/auth/AuthCard.astro`)
-- Protected page example: `src/pages/trips.astro`
+- Protected page examples: `src/pages/trips/index.astro` (list), `src/pages/trips/new.astro` (generator)
 
 ### Key conventions
 
@@ -65,8 +65,8 @@ GitHub Actions workflow (`.github/workflows/ci.yml`) runs lint, tests + build on
 - Nowy komponent shadcn: `npx shadcn@latest add <name>`, nigdy `shadcn init` (nadpisałby tokeny i `components.json`).
 - W widokach zakaz literałów: hex/`rgb()`/`hsl()`/`oklch()`, klas palety Tailwind (`text-purple-300`, `bg-white`…) i wartości arbitralnych (`p-[12px]`, `ring-[3px]`). Tylko klasy tokenów (`bg-card`, `text-muted-foreground`, `ring-ring`) i warianty komponentów.
 - Strony dla zalogowanych renderuj w `src/layouts/AppLayout.astro` (nagłówek z nawigacją i wylogowaniem), strony dla niezalogowanych (`/auth/*`) w `src/layouts/AuthLayout.astro`.
-- Bramka wizualna: `/dev/kitchen-sink` (tylko `npm run dev`, w produkcji 404) pokazuje 7 stanów widoku `/trips` i ekranów auth (formularze logowania i rejestracji, potwierdzenie e-maila, Banner). Nowy stan lub komponent widoku = nowa sekcja tam.
-- `npm run lint:ui` (`scripts/check-ui-literals.mjs`) skanuje widoki pod kątem literałów; pre-commit uruchamia go na zmienionych plikach `/trips`, `AppLayout`, `AppHeader`, `src/components/trips/*.tsx` oraz ekranów auth (`src/pages/index.ts`, `src/pages/auth/*.astro`, `AuthLayout`, `Layout`, `Banner`, `ConfigBanner`, `src/components/auth/*`), a także kitchen sink (`src/pages/dev/*.astro`).
+- Bramka wizualna: `/dev/kitchen-sink` (tylko `npm run dev`, w produkcji 404) pokazuje stany widoków `/trips` i `/trips/new` oraz ekranów auth (formularze logowania i rejestracji, potwierdzenie e-maila, Banner). Nowy stan lub komponent widoku = nowa sekcja tam.
+- `npm run lint:ui` (`scripts/check-ui-literals.mjs`) skanuje widoki pod kątem literałów; pre-commit uruchamia go na zmienionych plikach `src/pages/trips/*.astro`, `AppLayout`, `AppHeader`, `src/components/trips/*.tsx` oraz ekranów auth (`src/pages/index.ts`, `src/pages/auth/*.astro`, `AuthLayout`, `Layout`, `Banner`, `ConfigBanner`, `src/components/auth/*`), a także kitchen sink (`src/pages/dev/*.astro`).
 
 <!-- BEGIN @przeprogramowani/10x-cli -->
 

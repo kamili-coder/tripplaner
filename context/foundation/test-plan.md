@@ -86,14 +86,14 @@ Detected state: Vitest suite in `tests/` (rollout Phase 1) plus `npm run smoke`
 (sign-in flow, `scripts/smoke.mjs`). The `.claude/skills/*` tests do not cover
 the application.
 
-| Layer                | Tool                                                        | Version | Notes                                                                                                                                           |
-| -------------------- | ----------------------------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| unit + integration   | Vitest (`npm test`)                                         | 5.1.1   | Plain Node, `vitest.config.ts`, files in `tests/**/*.test.ts`. No workerd pool: logic under test does not need it                               |
-| API mocking          | `vi.stubGlobal("fetch")` via `tests/helpers/gemini-stub.ts` | —       | Only at the Gemini network edge; no msw                                                                                                         |
-| database integration | Vitest + local Supabase (`npm run test:db`)                 | 5.1.1   | Needs Docker and `npx supabase start`. `vitest.db.config.ts`, files in `tests/db/**`, excluded from `npm test`. Runs in the CI `smoke` job      |
-| e2e                  | Playwright (`npx playwright test`)                          | 1.65.1  | `tests/e2e/*.spec.ts`, config `playwright.config.ts`, setup in `context/foundation/test-stack.md`. Only browser-level risks: #4 (seed), #1, #2  |
-| smoke                | `scripts/smoke.mjs` (`npm run smoke`)                       | —       | Auth flow plus route protection: anonymous denial across the API surface, encoded/odd path variants, garbage session cookie, dev-only route 404 |
-| lint                 | ESLint + `lint:ui`                                          | —       | Pre-commit via husky + lint-staged. Also bans `.only`/`.skip`/`.todo` in `tests/**` and makes `no-console` an error in `src/`                   |
+| Layer                | Tool                                                        | Version | Notes                                                                                                                                                                |
+| -------------------- | ----------------------------------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| unit + integration   | Vitest (`npm test`)                                         | 5.1.1   | Plain Node, `vitest.config.ts`, files in `tests/**/*.test.ts`. No workerd pool: logic under test does not need it                                                    |
+| API mocking          | `vi.stubGlobal("fetch")` via `tests/helpers/gemini-stub.ts` | —       | Only at the Gemini network edge; no msw                                                                                                                              |
+| database integration | Vitest + local Supabase (`npm run test:db`)                 | 5.1.1   | Needs Docker and `npx supabase start`. `vitest.db.config.ts`, files in `tests/db/**`, excluded from `npm test`. Runs in the CI `smoke` job                           |
+| e2e                  | Playwright (`npx playwright test`)                          | 1.65.1  | `tests/e2e/*.spec.ts`, config `playwright.config.ts`, setup in `context/foundation/test-stack.md`. Only browser-level risks: #4 (seed), #1, #2, unsaved-plan warning |
+| smoke                | `scripts/smoke.mjs` (`npm run smoke`)                       | —       | Auth flow plus route protection: anonymous denial across the API surface, encoded/odd path variants, garbage session cookie, dev-only route 404                      |
+| lint                 | ESLint + `lint:ui`                                          | —       | Pre-commit via husky + lint-staged. Also bans `.only`/`.skip`/`.todo` in `tests/**` and makes `no-console` an error in `src/`                                        |
 
 **Stack grounding tools (current session):**
 
@@ -152,7 +152,7 @@ the relevant rollout phase ships; before that, it reads "TBD".
   - Do not chain `.select()` on foreign insert/update tests: RETURNING also runs the select policy and masks a loosened insert/update policy.
   - Oracle: an independent service-role read (`readTrips`/`readPoints`) proving A's rows are unchanged. Always keep a positive control (A can read/update own row) so negative results are not a broken harness.
   - For route-level checks use `loadTripsRoutes(() => user.client)`, `callSave()` and `callList()`.
-  - Route protection (middleware) is probed in `scripts/smoke.mjs` against the real server, from the product contract (`/trips`, `/api/trips`, `/api/trips/generate`), not by mirroring `PROTECTED_ROUTES`.
+  - Route protection (middleware) is probed in `scripts/smoke.mjs` against the real server, from the product contract (`/trips`, `/trips/new`, `/api/trips`, `/api/trips/generate`), not by mirroring `PROTECTED_ROUTES`.
 
 ### 6.5 Adding a test for AI-response handling
 
@@ -205,6 +205,11 @@ the relevant rollout phase ships; before that, it reads "TBD".
 - UNVERIFIED: whether `wrangler deploy` uploads `dist/server/.dev.vars`. `deploy` has a clean build so the assertion passes; a `wrangler deploy --dry-run --outdir` check was not added (optional).
 - Recommendation: make `ci` and `smoke` required status checks in GitHub branch protection (not verifiable from here).
 - Gotchas: no coverage thresholds by design (count floor instead); `vitest related` does not see mocked/dynamic dependencies.
+
+**Route split `/trips` + `/trips/new`** (`context/changes/trips-new-split/`)
+
+- Smoke: sign-in, sign-up and `/` now expect `Location: /trips/new`; signed-in `GET /trips/new` → 200; anonymous `/trips/new` and `/trips/new/` are denied (302 `/auth/signin`) like `/trips`.
+- E2E: `tests/e2e/unsaved-plan-warning.spec.ts` (risk: a generated, unaccepted plan is lost without warning). With a mocked "happy" city it reaches review, clicks a header link while dismissing the `beforeunload` dialog (URL and plan stay), then Discards and asserts navigation proceeds with no dialog. Accept's no-dialog path is covered by `accepted-plan-persists.spec.ts`, which would block on an undismissed dialog.
 
 ## 7. What We Deliberately Don't Test
 
