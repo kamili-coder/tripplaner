@@ -338,3 +338,79 @@ describe("POST /api/trips/generate", () => {
     });
   });
 });
+
+describe("POST /api/trips/generate error bodies never leak secrets (Risk #6)", () => {
+  // Distinctive literals: the key configured for the route, and text a hostile/buggy upstream plants in its errors.
+  const canary = "canary_gem_7f3a9c1e5b2d4086";
+  const upstreamMarker = "UPSTREAM-ERROR-MARKER-91d2";
+
+  let route: LoadedRoute;
+
+  beforeEach(async () => {
+    vi.useFakeTimers();
+    route = await loadRoute({ apiKey: canary });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    vi.doUnmock("astro:env/server");
+    vi.doUnmock("@/lib/supabase");
+  });
+
+  const leakCases: { name: string; steps: FetchStep[] }[] = [
+    {
+      name: "retries exhausted on 503 whose body echoes the key",
+      steps: Array.from({ length: 6 }, () => ({
+        status: 503,
+        body: { error: { message: `${upstreamMarker} overloaded for key ${canary}` } },
+      })),
+    },
+    {
+      name: "a non-503 HTTP error whose body echoes the key",
+      steps: [{ status: 400, body: { error: { message: `${upstreamMarker} API key not valid: ${canary}` } } }],
+    },
+    {
+      name: "a malformed JSON envelope that contains the key",
+      steps: [{ status: 200, body: `${upstreamMarker} {not json ${canary}` }],
+    },
+    {
+      name: "a network failure whose message contains the key",
+      steps: [{ throws: new Error(`${upstreamMarker} connect ECONNRESET x-goog-api-key=${canary}`) }],
+    },
+  ];
+
+  it.each(leakCases)("returns a fixed 502 body without the key or upstream text for $name", async ({ steps }) => {
+    const fetchStub = scriptFetch(steps);
+
+    const response = await settle(route.POST(makeContext({ body: validRequest })));
+
+    expect(response.ok).toBe(true);
+    if (!response.ok) return;
+    expect(response.value.status).toBe(502);
+    const text = await response.value.text();
+    expect(text).toBe('{"error":"generation_failed"}');
+    expect(text).not.toContain(canary);
+    expect(text).not.toContain(upstreamMarker);
+    const headers = JSON.stringify([...response.value.headers.entries()]);
+    expect(headers).not.toContain(canary);
+    expect(headers).not.toContain(upstreamMarker);
+    expect(fetchStub.calls).toBe(steps.length);
+  });
+
+  it("positive control: the canary really is the key sent to Gemini in the x-goog-api-key header", async () => {
+    const sentKeys: string[] = [];
+    const stub = scriptFetch([{ status: 200, body: validGeminiBody(2) }]);
+    const scripted = globalThis.fetch;
+    vi.stubGlobal("fetch", (input: string | URL | Request, init?: RequestInit) => {
+      sentKeys.push(new Headers(init?.headers).get("x-goog-api-key") ?? "");
+      return scripted(input, init);
+    });
+
+    const response = await settle(route.POST(makeContext({ body: validRequest })));
+
+    expect(response.ok && response.value.status).toBe(200);
+    expect(stub.calls).toBe(1);
+    expect(sentKeys).toEqual([canary]);
+  });
+});

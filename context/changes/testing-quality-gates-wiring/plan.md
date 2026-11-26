@@ -259,30 +259,30 @@ None. No data or runtime behavior changes. Anyone adding or removing tests must 
 
 #### Automated
 
-- [x] 1.1 Lint passes on the real tree: `npm run lint`
-- [x] 1.2 A temporary `it.only(...)` in a `tests/` file makes `npm run lint` fail (verified, then reverted)
-- [x] 1.3 A temporary `console.log` in a `src/` file makes `npm run lint` fail (verified, then reverted)
-- [x] 1.4 Unit floor check passes on a real report: `npx vitest run --reporter=json --outputFile=<tmp> && node scripts/check-test-floor.mjs unit <tmp>`
-- [x] 1.5 Floor check fails when a test file is temporarily removed or `tests/floor.json` is raised above the actual count (verified, then reverted)
-- [x] 1.6 Unit suite still passes: `npm test`
+- [x] 1.1 Lint passes on the real tree: `npm run lint` — af96955
+- [x] 1.2 A temporary `it.only(...)` in a `tests/` file makes `npm run lint` fail (verified, then reverted) — af96955
+- [x] 1.3 A temporary `console.log` in a `src/` file makes `npm run lint` fail (verified, then reverted) — af96955
+- [x] 1.4 Unit floor check passes on a real report: `npx vitest run --reporter=json --outputFile=<tmp> && node scripts/check-test-floor.mjs unit <tmp>` — af96955
+- [x] 1.5 Floor check fails when a test file is temporarily removed or `tests/floor.json` is raised above the actual count (verified, then reverted) — af96955
+- [x] 1.6 Unit suite still passes: `npm test` — af96955
 
 #### Manual
 
-- [x] 1.7 `npm run test:db` locally with Supabase up passes, and its floor check passes with the recorded DB counts
-- [x] 1.8 CI `ci` and `smoke` jobs show the floor step green on the PR
+- [x] 1.7 `npm run test:db` locally with Supabase up passes, and its floor check passes with the recorded DB counts — af96955
+- [x] 1.8 CI `ci` and `smoke` jobs show the floor step green on the PR — af96955
 
 ### Phase 2: Error-body leak test
 
 #### Automated
 
-- [ ] 2.1 New tests pass: `npm test`
-- [ ] 2.2 Lint and typecheck pass: `npm run lint` and `npx astro check`
-- [ ] 2.3 Mutation check: temporarily forwarding the upstream error message into the 502 body makes the new test fail (verified, then reverted)
-- [ ] 2.4 Floor in `tests/floor.json` raised to the new counts and `check-test-floor.mjs unit` passes
+- [x] 2.1 New tests pass: `npm test`
+- [x] 2.2 Lint and typecheck pass: `npm run lint` and `npx astro check`
+- [x] 2.3 Mutation check: temporarily forwarding the upstream error message into the 502 body makes the new test fail (verified, then reverted)
+- [x] 2.4 Floor in `tests/floor.json` raised to the new counts and `check-test-floor.mjs unit` passes
 
 #### Manual
 
-- [ ] 2.5 Read the test: each failure mode embeds the canary in the upstream error, not only in the key config
+- [x] 2.5 Read the test: each failure mode embeds the canary in the upstream error, not only in the key config
 
 ### Phase 3: Bundle secret scan in CI
 

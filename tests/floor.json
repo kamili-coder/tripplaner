@@ -1,4 +1,4 @@
 {
-  "unit": { "files": 2, "tests": 57 },
+  "unit": { "files": 2, "tests": 62 },
   "db": { "files": 4, "tests": 24 }
 }
