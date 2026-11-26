@@ -305,32 +305,32 @@ No schema or data changes. `src/db/database.types.ts` is only imported for types
 
 #### Manual
 
-- [x] 2.4 Mutation check: temporarily change `order_index: index` to `order_index: index + 1` in `src/pages/api/trips/index.ts`, confirm the happy-path test fails, then revert the change
+- [x] 2.4 Mutation check: temporarily change `order_index: index` to `order_index: index + 1` in `src/pages/api/trips/index.ts`, confirm the happy-path test fails, then revert the change — 58430c6
 
 ### Phase 3: Mid-write failures
 
 #### Automated
 
-- [x] 3.1 DB-error case leaves 0 trips and 0 points: `npm run test:db`
-- [x] 3.2 Exception-path orphan is pinned (1 trip, 0 points): `npm run test:db`
-- [x] 3.3 Failed-cleanup orphan is pinned (1 trip, 0 points): `npm run test:db`
-- [x] 3.4 Linting passes: `npm run lint`
+- [x] 3.1 DB-error case leaves 0 trips and 0 points: `npm run test:db` — 4f37f80
+- [x] 3.2 Exception-path orphan is pinned (1 trip, 0 points): `npm run test:db` — 4f37f80
+- [x] 3.3 Failed-cleanup orphan is pinned (1 trip, 0 points): `npm run test:db` — 4f37f80
+- [x] 3.4 Linting passes: `npm run lint` — 4f37f80
 
 #### Manual
 
-- [x] 3.5 Mutation check: temporarily remove the cleanup `delete` (L114) in the route, confirm the DB-error test fails, then revert the change
-- [x] 3.6 Both pinned tests are clearly labelled KNOWN GAP and point to the possible RPC fix
+- [x] 3.5 Mutation check: temporarily remove the cleanup `delete` (L114) in the route, confirm the DB-error test fails, then revert the change — 4f37f80
+- [x] 3.6 Both pinned tests are clearly labelled KNOWN GAP and point to the possible RPC fix — 4f37f80
 
 ### Phase 4: No overwrite and CI wiring
 
 #### Automated
 
-- [ ] 4.1 Two-accepts test passes: `npm run test:db`
-- [ ] 4.2 Whole DB suite passes through the runner: `npm run test:db`
-- [ ] 4.3 Default suite and lint pass: `npm test`, `npm run lint`
-- [ ] 4.4 CI workflow contains the DB step in the smoke job: `grep -n "test:db" .github/workflows/ci.yml`
+- [x] 4.1 Two-accepts test passes: `npm run test:db`
+- [x] 4.2 Whole DB suite passes through the runner: `npm run test:db`
+- [x] 4.3 Default suite and lint pass: `npm test`, `npm run lint`
+- [x] 4.4 CI workflow contains the DB step in the smoke job: `grep -n "test:db" .github/workflows/ci.yml`
 
 #### Manual
 
 - [ ] 4.5 The CI `smoke` job on the pull request is green and its log shows the DB tests actually executed (not skipped)
-- [ ] 4.6 `test-plan.md` §3, §4, §5, §6.2 and §6.6 read correctly and match what shipped
+- [x] 4.6 `test-plan.md` §3, §4, §5, §6.2 and §6.6 read correctly and match what shipped

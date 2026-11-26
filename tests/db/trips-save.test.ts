@@ -77,6 +77,32 @@ describe("POST /api/trips against local Supabase", () => {
     expect(day2[1].description).toBeNull();
   });
 
+  it("accepting the same plan twice creates two trips and leaves the first unchanged", async () => {
+    const first = await callSave(route, { user: { id: user.id }, body: lisbonPlan });
+    expect(first.status).toBe(201);
+    const [firstTrip] = await readTrips(user.id);
+    const firstPointsBefore = (await readPoints(user.id)).filter((p) => p.trip_id === firstTrip.id);
+    expect(firstPointsBefore).toHaveLength(5);
+
+    const second = await callSave(route, { user: { id: user.id }, body: lisbonPlan });
+    expect(second.status).toBe(201);
+
+    const trips = await readTrips(user.id);
+    expect(trips).toHaveLength(2);
+    expect(trips[1].id).not.toBe(firstTrip.id);
+
+    // The first trip is exactly as it was right after the first save.
+    const firstAfter = trips.find((t) => t.id === firstTrip.id);
+    expect(firstAfter).toEqual(firstTrip);
+    expect(firstAfter?.city).toBe("Lisbon");
+    expect(firstAfter?.day_count).toBe(2);
+
+    const points = await readPoints(user.id);
+    expect(points).toHaveLength(10);
+    expect(points.filter((p) => p.trip_id === firstTrip.id)).toEqual(firstPointsBefore);
+    expect(points.filter((p) => p.trip_id === trips[1].id)).toHaveLength(5);
+  });
+
   describe("rejected input persists nothing", () => {
     const rejected: { name: string; status: number; body?: unknown; rawBody?: string; anonymous?: boolean }[] = [
       { name: "invalid JSON", status: 400, rawBody: "{not json" },

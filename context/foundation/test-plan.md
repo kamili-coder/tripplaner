@@ -6,7 +6,7 @@
 >
 > Refresh: re-run `/10x-test-plan --refresh` when stale (see §8).
 >
-> Last updated: 2026-11-18 (Phase 1 shipped)
+> Last updated: 2026-11-26 (Phase 2 shipped)
 
 ## 1. Strategy
 
@@ -72,7 +72,7 @@ orchestrator updates Status as artifacts appear on disk.
 | # | Phase name | Goal (one line) | Risks covered | Test types | Status | Change folder |
 |---|------------|-----------------|---------------|------------|--------|---------------|
 | 1 | Test runner + Gemini boundary | Set up the test runner; prove Gemini failures end in a clear error, not a silent break | #1 | integration (stubbed Gemini client) | complete | context/changes/testing-gemini-boundary/ |
-| 2 | Plan persistence | Prove an accepted plan lands in the database whole and is never overwritten | #2 | integration (local Supabase) | not started | — |
+| 2 | Plan persistence | Prove an accepted plan lands in the database whole and is never overwritten | #2 | integration (local Supabase) | complete | context/changes/testing-plan-persistence/ |
 | 3 | Data isolation, auth and abuse | Prove account B cannot touch account A's plans, routes are protected, input is validated | #3, #4, #5 | integration, extended smoke | not started | — |
 | 4 | Quality-gates wiring | Lock the floor: tests in CI and pre-commit, secret check on the bundle | #6 + hardening of #1–#5 | gates | not started | — |
 
@@ -89,7 +89,7 @@ the application.
 |-------|------|---------|-------|
 | unit + integration | Vitest (`npm test`) | 5.1.1 | Plain Node, `vitest.config.ts`, files in `tests/**/*.test.ts`. No workerd pool: logic under test does not need it |
 | API mocking | `vi.stubGlobal("fetch")` via `tests/helpers/gemini-stub.ts` | — | Only at the Gemini network edge; no msw |
-| database integration | local Supabase (`npx supabase start`) | — | Needs Docker; already used by CI smoke job |
+| database integration | Vitest + local Supabase (`npm run test:db`) | 5.1.1 | Needs Docker and `npx supabase start`. `vitest.db.config.ts`, files in `tests/db/**`, excluded from `npm test`. Runs in the CI `smoke` job |
 | e2e | none yet | — | Not planned; integration and `smoke` are cheaper |
 | smoke | `scripts/smoke.mjs` (`npm run smoke`) | — | Auth flow only |
 | lint | ESLint + `lint:ui` | — | Pre-commit via husky + lint-staged |
@@ -108,7 +108,8 @@ the application.
 | UI literal scan (`lint:ui`) | pre-commit | required (already wired) | design-token violations |
 | auth smoke (`npm run smoke`) | CI | required (already wired) | broken sign-in flow |
 | unit + integration (`npm test`) | local + CI (`ci` job) | required (wired in §3 Phase 1) | logic regressions |
-| data isolation + persistence tests | CI | required after §3 Phase 3 | cross-user access, lost plans |
+| persistence tests (`npm run test:db`) | CI (`smoke` job) | required (wired in §3 Phase 2) | lost or partial plans, overwrite |
+| data isolation tests | CI | required after §3 Phase 3 | cross-user access |
 | tests in pre-commit | local | recommended after §3 Phase 4 | regressions before commit |
 | bundle secret scan | CI | required after §3 Phase 4 | secret leakage |
 
@@ -127,7 +128,11 @@ the relevant rollout phase ships; before that, it reads "TBD".
 ### 6.2 Adding an integration test
 
 - Gemini-failure pattern (route level): `tests/api/trips-generate.test.ts`. Import the exported `POST` and call it with a minimal fake context (`{ locals: { user }, request }` cast to `APIRoute`'s argument). Mock `@/lib/supabase` and assert `createClient` is never called; assert every `fetch` URL is the Gemini endpoint ("nothing persisted").
-- Persistence pattern against local Supabase: TBD — see §3 Phase 2.
+- Persistence pattern against local Supabase: `tests/db/trips-save.test.ts`, run with `npm run test:db` (needs `npx supabase start`; fails loudly, never skips, if Supabase is down).
+  - Config split: `vitest.db.config.ts` includes only `tests/db/**`; `vitest.config.ts` excludes it, so `npm test` needs no Docker.
+  - `scripts/run-db-tests.mjs` reads `API_URL`, `ANON_KEY`, `SERVICE_ROLE_KEY` from `supabase status -o env` and passes them to Vitest as `SUPABASE_URL`, `SUPABASE_KEY`, `SUPABASE_SERVICE_ROLE_KEY`.
+  - Helpers in `tests/helpers/supabase-db.ts`: `createTestUser()` (fresh user per test via `signUp`; `cleanup()` deletes the auth user and cascades), `loadSaveRoute()` (mocks `@/lib/supabase` to return the real signed-in client, so RLS and the user_id trigger are exercised), `callSave()`, `readTrips`/`readPoints`.
+  - The oracle is an independent service-role read (`adminClient()`), never the route's 201 body.
 
 ### 6.3 Adding an e2e test
 
@@ -156,6 +161,13 @@ the relevant rollout phase ships; before that, it reads "TBD".
 - The empty-candidate guard in `gemini.ts` is behaviorally redundant: without it `JSON.parse(undefined)` throws and is mapped to the same `invalid_response`. Do not expect a test to catch its removal.
 - `finishReason` is still unread by production code (product question, undecided).
 - On Windows with `core.autocrlf=true`, `npm run lint` reports CRLF (`Delete ␍`) on every file; CI (LF) is unaffected.
+
+**Phase 2 — Plan persistence** (`context/changes/testing-plan-persistence/`)
+
+- The save (`POST /api/trips`) is not transactional. Two paths leave a trip with zero points and are pinned as KNOWN GAP in `tests/db/trips-save-failure.test.ts`: an exception after the trip insert (the `catch` has no cleanup) and a failed cleanup `delete`. After a single-RPC/transaction fix, flip both tests to expect 0 trips.
+- A real database rejection (NUL character in a point name, accepted by zod, rejected by Postgres `text`) is cleaned up: 0 trips, 0 points.
+- `postgrest-js` turns a rejected `fetch` into an `{ error }` result instead of throwing, so a failing `fetch` reaches the error branch, not `catch`. To reach `catch`, wrap the client in a Proxy whose `from("trip_points")` throws.
+- There is no overwrite path in code: a second accept creates a second independent trip. The test pins that, so a future upsert/replace semantics fails it.
 
 ## 7. What We Deliberately Don't Test
 
