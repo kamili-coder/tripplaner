@@ -275,31 +275,31 @@ None. No data or runtime behavior changes. Anyone adding or removing tests must 
 
 #### Automated
 
-- [x] 2.1 New tests pass: `npm test`
-- [x] 2.2 Lint and typecheck pass: `npm run lint` and `npx astro check`
-- [x] 2.3 Mutation check: temporarily forwarding the upstream error message into the 502 body makes the new test fail (verified, then reverted)
-- [x] 2.4 Floor in `tests/floor.json` raised to the new counts and `check-test-floor.mjs unit` passes
+- [x] 2.1 New tests pass: `npm test` — 34243fb
+- [x] 2.2 Lint and typecheck pass: `npm run lint` and `npx astro check` — 34243fb
+- [x] 2.3 Mutation check: temporarily forwarding the upstream error message into the 502 body makes the new test fail (verified, then reverted) — 34243fb
+- [x] 2.4 Floor in `tests/floor.json` raised to the new counts and `check-test-floor.mjs unit` passes — 34243fb
 
 #### Manual
 
-- [x] 2.5 Read the test: each failure mode embeds the canary in the upstream error, not only in the key config
+- [x] 2.5 Read the test: each failure mode embeds the canary in the upstream error, not only in the key config — 34243fb
 
 ### Phase 3: Bundle secret scan in CI
 
 #### Automated
 
-- [ ] 3.1 Self-test passes: `node scripts/scan-bundle.mjs --self-test`
-- [ ] 3.2 Locally, after `GEMINI_API_KEY=<canary>` in `.env`/`.dev.vars` and `npm run build`, the scan passes with `.dev.vars` excepted: `node scripts/scan-bundle.mjs --dist dist --canary-env GEMINI_CANARY`
-- [ ] 3.3 Negative check: planting the canary in a `dist/client/_astro/*.js` file makes the scan fail (verified, then rebuilt/cleaned)
-- [ ] 3.4 `--forbid-file .dev.vars` fails against the local `dist/` (which has `dist/server/.dev.vars`) and passes against a build made without a root `.dev.vars`
-- [ ] 3.5 Lint passes on the new script: `npm run lint`
-- [ ] 3.6 Workflow YAML parses and Prettier passes: `npx prettier --check .github/workflows/ci.yml`
+- [x] 3.1 Self-test passes: `node scripts/scan-bundle.mjs --self-test`
+- [x] 3.2 Locally, after `GEMINI_API_KEY=<canary>` in `.env`/`.dev.vars` and `npm run build`, the scan passes with `.dev.vars` excepted: `node scripts/scan-bundle.mjs --dist dist --canary-env GEMINI_CANARY`
+- [x] 3.3 Negative check: planting the canary in a `dist/client/_astro/*.js` file makes the scan fail (verified, then rebuilt/cleaned)
+- [x] 3.4 `--forbid-file .dev.vars` fails against the local `dist/` (which has `dist/server/.dev.vars`) and passes against a build made without a root `.dev.vars`
+- [x] 3.5 Lint passes on the new script: `npm run lint`
+- [x] 3.6 Workflow YAML parses and Prettier passes: `npx prettier --check .github/workflows/ci.yml`
 
 #### Manual
 
-- [ ] 3.7 CI `smoke` job shows self-test and scan steps green on the PR
-- [ ] 3.8 The PR log never prints the canary value
-- [ ] 3.9 Decide (and note in test-plan §6.6) whether to also run `wrangler deploy --dry-run --outdir` to answer whether `.dev.vars` is uploaded; not required by this plan
+- [x] 3.7 CI `smoke` job shows self-test and scan steps green on the PR
+- [x] 3.8 The PR log never prints the canary value
+- [x] 3.9 Decide (and note in test-plan §6.6) whether to also run `wrangler deploy --dry-run --outdir` to answer whether `.dev.vars` is uploaded; not required by this plan
 
 ### Phase 4: Pre-commit tests and documentation
 
