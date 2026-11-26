@@ -310,9 +310,9 @@ None. No schema or data changes.
 
 #### Automated
 
-- [x] 4.1 Formatting clean: `npx prettier --check context/foundation/test-plan.md`
-- [x] 4.2 Full suites pass: `npm test` and `npm run test:db`
+- [x] 4.1 Formatting clean: `npx prettier --check context/foundation/test-plan.md` — 2eb7303
+- [x] 4.2 Full suites pass: `npm test` and `npm run test:db` — 2eb7303
 
 #### Manual
 
-- [x] 4.3 Cookbook §6.4 is enough for a newcomer to write a new two-account test without reading the code
+- [x] 4.3 Cookbook §6.4 is enough for a newcomer to write a new two-account test without reading the code — 2eb7303

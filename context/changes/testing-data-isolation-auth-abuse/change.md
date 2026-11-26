@@ -1,7 +1,7 @@
 ---
 change_id: testing-data-isolation-auth-abuse
 title: Data isolation, auth and abuse tests (test-plan Phase 3)
-status: implementing
+status: implemented
 created: 2026-11-26
 updated: 2026-11-26
 archived_at: null
