@@ -1,0 +1,107 @@
+import { randomUUID } from "node:crypto";
+import { createClient as createSupabaseClient, type SupabaseClient } from "@supabase/supabase-js";
+import { vi } from "vitest";
+import type { APIRoute } from "astro";
+import type { Database } from "@/db/database.types";
+
+type RouteContext = Parameters<APIRoute>[0];
+type TestClient = SupabaseClient<Database>;
+
+function requireEnv(name: string): string {
+  const value = process.env[name];
+  if (!value) {
+    throw new Error(`${name} is not set. Run the DB tests through \`npm run test:db\` (needs \`npx supabase start\`).`);
+  }
+  return value;
+}
+
+const SUPABASE_URL = requireEnv("SUPABASE_URL");
+const SUPABASE_KEY = requireEnv("SUPABASE_KEY");
+const SUPABASE_SERVICE_ROLE_KEY = requireEnv("SUPABASE_SERVICE_ROLE_KEY");
+
+const noSession = { auth: { persistSession: false, autoRefreshToken: false } };
+
+/** Service-role client for independent reads and cleanup. Never used by the code under test. */
+export function adminClient(): TestClient {
+  return createSupabaseClient<Database>(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, noSession);
+}
+
+export interface TestUser {
+  id: string;
+  client: TestClient;
+  /** Deletes the auth user; FK cascade removes the user's trips and points. */
+  cleanup: () => Promise<void>;
+}
+
+/** Fresh user per call, signed up (email confirmations are off locally) on an anon client. */
+export async function createTestUser(options: { fetch?: typeof fetch } = {}): Promise<TestUser> {
+  const email = `db-test-${randomUUID()}@example.com`;
+  const password = `Pw-${randomUUID()}`;
+  const client = createSupabaseClient<Database>(SUPABASE_URL, SUPABASE_KEY, {
+    ...noSession,
+    ...(options.fetch ? { global: { fetch: options.fetch } } : {}),
+  });
+  const { data, error } = await client.auth.signUp({ email, password });
+  if (error || !data.user || !data.session) {
+    throw new Error(`Test user sign-up failed: ${error?.message ?? "no session returned"}`);
+  }
+  const id = data.user.id;
+  return {
+    id,
+    client,
+    cleanup: async () => {
+      const { error: deleteError } = await adminClient().auth.admin.deleteUser(id);
+      if (deleteError) throw new Error(`Test user cleanup failed: ${deleteError.message}`);
+    },
+  };
+}
+
+/** Fresh import of the save route whose Supabase client is the one the factory returns. */
+export async function loadSaveRoute(clientFactory: () => unknown): Promise<APIRoute> {
+  vi.resetModules();
+  vi.doMock("@/lib/supabase", () => ({ createClient: () => clientFactory() }));
+  const { POST } = await import("@/pages/api/trips/index");
+  return POST;
+}
+
+/** Calls the route handler with a minimal fake Astro context. `user: null` simulates no session. */
+export function callSave(
+  route: APIRoute,
+  options: { user: { id: string } | null; body?: unknown; rawBody?: string },
+): Promise<Response> {
+  const raw = options.rawBody ?? JSON.stringify(options.body);
+  const context = {
+    locals: { user: options.user },
+    request: new Request("http://localhost/api/trips", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: raw,
+    }),
+    cookies: {},
+  } as unknown as RouteContext;
+  return Promise.resolve(route(context));
+}
+
+/** Independent admin read of the user's trips, oldest first. */
+export async function readTrips(userId: string) {
+  const { data, error } = await adminClient()
+    .from("trips")
+    .select("*")
+    .eq("user_id", userId)
+    .order("created_at", { ascending: true })
+    .order("id", { ascending: true });
+  if (error) throw new Error(`readTrips failed: ${error.message}`);
+  return data;
+}
+
+/** Independent admin read of the user's points, ordered by day, then position. */
+export async function readPoints(userId: string) {
+  const { data, error } = await adminClient()
+    .from("trip_points")
+    .select("*")
+    .eq("user_id", userId)
+    .order("day_number", { ascending: true })
+    .order("order_index", { ascending: true });
+  if (error) throw new Error(`readPoints failed: ${error.message}`);
+  return data;
+}

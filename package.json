@@ -13,6 +13,7 @@
     "format": "prettier --write .",
     "smoke": "node scripts/smoke.mjs",
     "test": "vitest run",
+    "test:db": "node scripts/run-db-tests.mjs",
     "gen:types": "supabase gen types typescript --local > src/db/database.types.ts"
   },
   "dependencies": {
