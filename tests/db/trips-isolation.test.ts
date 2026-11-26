@@ -116,11 +116,13 @@ describe("data isolation (RLS) against local Supabase", () => {
   });
 
   it("anon (no session) cannot read A's trip or points", async () => {
-    // No policy grants the anon role: PostgREST answers 42501 (permission denied) or an empty set. Either is a denial.
+    // Observed (local Supabase): no policy grants the anon role, and PostgREST answers 200 with an empty set, not an error.
     const trips = await anonClient().from("trips").select("*").eq("id", aTripId);
-    expect(trips.data ?? []).toEqual([]);
+    expect(trips.error).toBeNull();
+    expect(trips.data).toEqual([]);
     const points = await anonClient().from("trip_points").select("*").eq("id", aPointId);
-    expect(points.data ?? []).toEqual([]);
+    expect(points.error).toBeNull();
+    expect(points.data).toEqual([]);
   });
 
   it("B cannot change A's trip or point (update affects 0 rows)", async () => {
