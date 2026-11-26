@@ -153,6 +153,7 @@ export default function TripGeneratorFlow() {
         const status = response.redirected ? 401 : response.status;
         setSaveError(saveErrorMessage(status));
         setSaveSessionExpired(status === 401);
+        setIsSaving(false);
         return;
       }
 
@@ -160,10 +161,10 @@ export default function TripGeneratorFlow() {
       // Disarm synchronously first: the plan is saved, so leaving must not prompt.
       const savedId = await readSavedTripId(response);
       disarmUnloadWarning();
+      // isSaving stays true on success: Accept must not be clickable again while the page is unloading.
       window.location.assign(savedTripUrl(savedId));
     } catch {
       setSaveError(NETWORK_ERROR);
-    } finally {
       setIsSaving(false);
     }
   }

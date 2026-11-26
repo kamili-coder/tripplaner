@@ -26,9 +26,12 @@ export default function TripsPanel() {
           </h2>
         </CardHeader>
         <CardContent className="space-y-4">
+          {/* Always mounted, text filled in later: screen readers announce updates, not regions inserted with content. */}
+          <div role="status" className="sr-only">
+            {savedTrip ? savedTripMessage(savedTrip) : ""}
+          </div>
           {savedTrip && (
-            // No alert role: the status role announces the message once, on arrival.
-            <Alert variant="success" role="status">
+            <Alert variant="success" role="presentation" aria-hidden="true">
               <CircleCheck aria-hidden="true" />
               <AlertDescription>{savedTripMessage(savedTrip)}</AlertDescription>
             </Alert>
