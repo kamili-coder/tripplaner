@@ -6,7 +6,7 @@
 >
 > Refresh: re-run `/10x-test-plan --refresh` when stale (see §8).
 >
-> Last updated: 2026-11-26 (Phase 3 shipped)
+> Last updated: 2026-11-26 (Phase 4 shipped)
 
 ## 1. Strategy
 
@@ -69,12 +69,12 @@ Each row is a discrete rollout phase that will open its own change folder
 via `/10x-new`. Status moves left-to-right through the values below; the
 orchestrator updates Status as artifacts appear on disk.
 
-| #   | Phase name                     | Goal (one line)                                                                          | Risks covered           | Test types                          | Status      | Change folder                                      |
-| --- | ------------------------------ | ---------------------------------------------------------------------------------------- | ----------------------- | ----------------------------------- | ----------- | -------------------------------------------------- |
-| 1   | Test runner + Gemini boundary  | Set up the test runner; prove Gemini failures end in a clear error, not a silent break   | #1                      | integration (stubbed Gemini client) | complete    | context/changes/testing-gemini-boundary/           |
-| 2   | Plan persistence               | Prove an accepted plan lands in the database whole and is never overwritten              | #2                      | integration (local Supabase)        | complete    | context/changes/testing-plan-persistence/          |
-| 3   | Data isolation, auth and abuse | Prove account B cannot touch account A's plans, routes are protected, input is validated | #3, #4, #5              | integration, extended smoke         | complete    | context/changes/testing-data-isolation-auth-abuse/ |
-| 4   | Quality-gates wiring           | Lock the floor: tests in CI and pre-commit, secret check on the bundle                   | #6 + hardening of #1–#5 | gates                               | change opened | context/changes/testing-quality-gates-wiring/ |
+| #   | Phase name                     | Goal (one line)                                                                          | Risks covered           | Test types                          | Status   | Change folder                                      |
+| --- | ------------------------------ | ---------------------------------------------------------------------------------------- | ----------------------- | ----------------------------------- | -------- | -------------------------------------------------- |
+| 1   | Test runner + Gemini boundary  | Set up the test runner; prove Gemini failures end in a clear error, not a silent break   | #1                      | integration (stubbed Gemini client) | complete | context/changes/testing-gemini-boundary/           |
+| 2   | Plan persistence               | Prove an accepted plan lands in the database whole and is never overwritten              | #2                      | integration (local Supabase)        | complete | context/changes/testing-plan-persistence/          |
+| 3   | Data isolation, auth and abuse | Prove account B cannot touch account A's plans, routes are protected, input is validated | #3, #4, #5              | integration, extended smoke         | complete | context/changes/testing-data-isolation-auth-abuse/ |
+| 4   | Quality-gates wiring           | Lock the floor: tests in CI and pre-commit, secret check on the bundle                   | #6 + hardening of #1–#5 | gates                               | complete | context/changes/testing-quality-gates-wiring/      |
 
 An AI-native layer is deliberately not included: deterministic tests give
 enough signal for these risks, and a vision model would add none.
@@ -92,7 +92,7 @@ the application.
 | database integration | Vitest + local Supabase (`npm run test:db`)                 | 5.1.1   | Needs Docker and `npx supabase start`. `vitest.db.config.ts`, files in `tests/db/**`, excluded from `npm test`. Runs in the CI `smoke` job      |
 | e2e                  | none yet                                                    | —       | Not planned; integration and `smoke` are cheaper                                                                                                |
 | smoke                | `scripts/smoke.mjs` (`npm run smoke`)                       | —       | Auth flow plus route protection: anonymous denial across the API surface, encoded/odd path variants, garbage session cookie, dev-only route 404 |
-| lint                 | ESLint + `lint:ui`                                          | —       | Pre-commit via husky + lint-staged                                                                                                              |
+| lint                 | ESLint + `lint:ui`                                          | —       | Pre-commit via husky + lint-staged. Also bans `.only`/`.skip`/`.todo` in `tests/**` and makes `no-console` an error in `src/`                   |
 
 **Stack grounding tools (current session):**
 
@@ -103,16 +103,18 @@ the application.
 
 ## 5. Quality Gates
 
-| Gate                                                                         | Where                 | Required?                      | Catches                                                   |
-| ---------------------------------------------------------------------------- | --------------------- | ------------------------------ | --------------------------------------------------------- |
-| lint + typecheck                                                             | local + CI            | required (already wired)       | syntactic / type drift                                    |
-| UI literal scan (`lint:ui`)                                                  | pre-commit            | required (already wired)       | design-token violations                                   |
-| auth + route-protection smoke (`npm run smoke`)                              | CI                    | required (already wired)       | broken sign-in flow, anonymous access to protected routes |
-| unit + integration (`npm test`)                                              | local + CI (`ci` job) | required (wired in §3 Phase 1) | logic regressions                                         |
-| persistence tests (`npm run test:db`)                                        | CI (`smoke` job)      | required (wired in §3 Phase 2) | lost or partial plans, overwrite                          |
-| data isolation tests (`npm run test:db`, `tests/db/trips-isolation.test.ts`) | CI (`smoke` job)      | required (wired in §3 Phase 3) | cross-user access, loosened RLS policy                    |
-| tests in pre-commit                                                          | local                 | recommended after §3 Phase 4   | regressions before commit                                 |
-| bundle secret scan                                                           | CI                    | required after §3 Phase 4      | secret leakage                                            |
+| Gate                                                                         | Where                  | Required?                         | Catches                                                     |
+| ---------------------------------------------------------------------------- | ---------------------- | --------------------------------- | ----------------------------------------------------------- |
+| lint + typecheck                                                             | local + CI             | required (already wired)          | syntactic / type drift                                      |
+| UI literal scan (`lint:ui`)                                                  | pre-commit             | required (already wired)          | design-token violations                                     |
+| auth + route-protection smoke (`npm run smoke`)                              | CI                     | required (already wired)          | broken sign-in flow, anonymous access to protected routes   |
+| unit + integration (`npm test`)                                              | local + CI (`ci` job)  | required (wired in §3 Phase 1)    | logic regressions                                           |
+| persistence tests (`npm run test:db`)                                        | CI (`smoke` job)       | required (wired in §3 Phase 2)    | lost or partial plans, overwrite                            |
+| data isolation tests (`npm run test:db`, `tests/db/trips-isolation.test.ts`) | CI (`smoke` job)       | required (wired in §3 Phase 3)    | cross-user access, loosened RLS policy                      |
+| tests in pre-commit (`vitest related --run`)                                 | local                  | recommended (wired in §3 Phase 4) | regressions before commit                                   |
+| test floor (`lint` ban on skips + `scripts/check-test-floor.mjs`)            | CI (`ci`, `smoke`)     | required (wired in §3 Phase 4)    | deleted, skipped or zero-test suites                        |
+| error-body canary test (`tests/api/trips-generate.test.ts`)                  | CI (`ci` job)          | required (wired in §3 Phase 4)    | Gemini key or upstream text in error bodies                 |
+| bundle secret scan (`scripts/scan-bundle.mjs`)                               | CI (`smoke`, `deploy`) | required (wired in §3 Phase 4)    | secret leakage into the bundle, `.dev.vars` in the artifact |
 
 ## 6. Cookbook Patterns
 
@@ -157,6 +159,13 @@ the relevant rollout phase ships; before that, it reads "TBD".
 - Retry/deadline logic: `vi.useFakeTimers()` and drive the call with `settle()` from `tests/helpers/timers.ts` (steps the fake clock through retry delays). A step's `onCall` can advance the fake clock (`vi.setSystemTime(Date.now() + 25_000)`) to test the shared deadline. Do not rely on `AbortSignal.timeout`.
 - Cause (`upstream` vs `invalid_response`) and retry counts are observable only at service level (`tests/services/gemini.test.ts`); route tests pin the user-visible contract (502 `generation_failed`, no `days`).
 
+### 6.5a Quality gates (floor, scan, pre-commit)
+
+- Adding or removing tests means editing `tests/floor.json` in the same commit (`unit` and `db`: files + passed tests). CI fails if a suite runs fewer than the floor, or has any skipped/todo test. Raising it is deliberate; lowering it needs a reason in the commit.
+- Check locally: `npx vitest run --reporter=json --outputFile=<tmp> && node scripts/check-test-floor.mjs unit <tmp>` (for DB: `npm run test:db -- --reporter=json --outputFile=<tmp>`, then `db`).
+- Bundle scan: `smoke` builds with a random canary as `GEMINI_API_KEY` (in `.env` and `.dev.vars`), then `scripts/scan-bundle.mjs --self-test` (planted canary must be found, so a green scan is not vacuous) and `scripts/scan-bundle.mjs --dist dist --canary-env GEMINI_CANARY`. The only excepted file is `dist/server/.dev.vars` (needed by `astro preview`). `deploy` asserts `--forbid-file .dev.vars`.
+- Pre-commit runs `vitest related --run --passWithNoTests` on staged `*.{ts,tsx,astro}`. Limitation: it selects tests through the module graph (checked: a `gemini.ts` edit selects both Gemini test files, a route edit only the route test); dependencies reached only through mocked modules or runtime `import()` may not be selected, so a green hook is not proof. CI is the real floor.
+
 ### 6.6 Per-rollout-phase notes
 
 (Optional. Appended after each phase lands.)
@@ -186,6 +195,15 @@ the relevant rollout phase ships; before that, it reads "TBD".
 - `city` contract pinned on `/api/trips/generate`: trim, 1..100 chars, string only; bad body shapes → 400 `invalid_input`. ACCEPTED TODAY (current behavior, not endorsement): newline and `"""` in `city` reach Gemini inside the prompt. Tightening validation should flip those two tests.
 - KNOWN GAP: no Gemini call-rate limit. `tests/api/trips-generate.test.ts` pins 10 sequential requests → 10 × 200 and 10 Gemini fetches. When the limiter lands (archived F4, `context/archive/2026-09-26-generate-and-save-trip-plan/follow-ups/review-fixes.md`), flip it to assert 429 and fewer fetches.
 
+**Phase 4 — Quality-gates wiring** (`context/changes/testing-quality-gates-wiring/`)
+
+- Floors at ship: unit 2 files / 62 tests, db 4 files / 24 tests.
+- The error-body test uses a canary key and plants it (plus a marker) in each upstream failure; mutation check (forwarding upstream text into the 502 body) fails all 4 cases.
+- The Cloudflare adapter writes `dist/server/.dev.vars` from root `.dev.vars` **or `.env`**; a build with neither (env passed via process env, as in `deploy`) has none. Deleting only `.dev.vars` is not enough.
+- UNVERIFIED: whether `wrangler deploy` uploads `dist/server/.dev.vars`. `deploy` has a clean build so the assertion passes; a `wrangler deploy --dry-run --outdir` check was not added (optional).
+- Recommendation: make `ci` and `smoke` required status checks in GitHub branch protection (not verifiable from here).
+- Gotchas: no coverage thresholds by design (count floor instead); `vitest related` does not see mocked/dynamic dependencies.
+
 ## 7. What We Deliberately Don't Test
 
 - **UI appearance and styling** — visual state is already guarded by
@@ -197,7 +215,7 @@ the relevant rollout phase ships; before that, it reads "TBD".
 
 ## 8. Freshness Ledger
 
-- Strategy (§1–§5) last reviewed: 2026-11-26 (Phase 3 shipped: rows 3 and §4/§5 updated)
+- Strategy (§1–§5) last reviewed: 2026-11-26 (Phase 4 shipped: row 4 and §4/§5/§6 updated)
 - Stack versions last verified: 2026-11-18
 - AI-native tool references last verified: 2026-11-18 (none used)
 

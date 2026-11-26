@@ -288,29 +288,29 @@ None. No data or runtime behavior changes. Anyone adding or removing tests must 
 
 #### Automated
 
-- [x] 3.1 Self-test passes: `node scripts/scan-bundle.mjs --self-test`
-- [x] 3.2 Locally, after `GEMINI_API_KEY=<canary>` in `.env`/`.dev.vars` and `npm run build`, the scan passes with `.dev.vars` excepted: `node scripts/scan-bundle.mjs --dist dist --canary-env GEMINI_CANARY`
-- [x] 3.3 Negative check: planting the canary in a `dist/client/_astro/*.js` file makes the scan fail (verified, then rebuilt/cleaned)
-- [x] 3.4 `--forbid-file .dev.vars` fails against the local `dist/` (which has `dist/server/.dev.vars`) and passes against a build made without a root `.dev.vars`
-- [x] 3.5 Lint passes on the new script: `npm run lint`
-- [x] 3.6 Workflow YAML parses and Prettier passes: `npx prettier --check .github/workflows/ci.yml`
+- [x] 3.1 Self-test passes: `node scripts/scan-bundle.mjs --self-test` — c7ebc46
+- [x] 3.2 Locally, after `GEMINI_API_KEY=<canary>` in `.env`/`.dev.vars` and `npm run build`, the scan passes with `.dev.vars` excepted: `node scripts/scan-bundle.mjs --dist dist --canary-env GEMINI_CANARY` — c7ebc46
+- [x] 3.3 Negative check: planting the canary in a `dist/client/_astro/*.js` file makes the scan fail (verified, then rebuilt/cleaned) — c7ebc46
+- [x] 3.4 `--forbid-file .dev.vars` fails against the local `dist/` (which has `dist/server/.dev.vars`) and passes against a build made without a root `.dev.vars` — c7ebc46
+- [x] 3.5 Lint passes on the new script: `npm run lint` — c7ebc46
+- [x] 3.6 Workflow YAML parses and Prettier passes: `npx prettier --check .github/workflows/ci.yml` — c7ebc46
 
 #### Manual
 
-- [x] 3.7 CI `smoke` job shows self-test and scan steps green on the PR
-- [x] 3.8 The PR log never prints the canary value
-- [x] 3.9 Decide (and note in test-plan §6.6) whether to also run `wrangler deploy --dry-run --outdir` to answer whether `.dev.vars` is uploaded; not required by this plan
+- [x] 3.7 CI `smoke` job shows self-test and scan steps green on the PR — c7ebc46
+- [x] 3.8 The PR log never prints the canary value — c7ebc46
+- [x] 3.9 Decide (and note in test-plan §6.6) whether to also run `wrangler deploy --dry-run --outdir` to answer whether `.dev.vars` is uploaded; not required by this plan — c7ebc46
 
 ### Phase 4: Pre-commit tests and documentation
 
 #### Automated
 
-- [ ] 4.1 A commit staging only a `src/lib/services/gemini.ts` edit runs the related Gemini tests (observe in hook output), then is reverted
-- [ ] 4.2 A commit staging a docs-only change still succeeds (no related tests)
-- [ ] 4.3 Prettier passes on edited markdown/JSON: `npx prettier --check context/foundation/test-plan.md package.json`
-- [ ] 4.4 Full unit suite still passes: `npm test`
+- [x] 4.1 A commit staging only a `src/lib/services/gemini.ts` edit runs the related Gemini tests (observe in hook output), then is reverted
+- [x] 4.2 A commit staging a docs-only change still succeeds (no related tests)
+- [x] 4.3 Prettier passes on edited markdown/JSON: `npx prettier --check context/foundation/test-plan.md package.json`
+- [x] 4.4 Full unit suite still passes: `npm test`
 
 #### Manual
 
-- [ ] 4.5 Hook latency on a normal commit is acceptable (a few seconds)
-- [ ] 4.6 test-plan §3, §5, §6 read correctly and match what shipped
+- [x] 4.5 Hook latency on a normal commit is acceptable (a few seconds)
+- [x] 4.6 test-plan §3, §5, §6 read correctly and match what shipped
