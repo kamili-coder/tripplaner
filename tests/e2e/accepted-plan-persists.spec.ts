@@ -12,7 +12,7 @@ test.describe("accepted plan persists", () => {
   const city = `E2E happy ${Date.now()}`;
 
   test.afterEach(async ({ request }) => {
-    // Cleanup, asserted: the app has no delete route, so remove the rows directly (points cascade).
+    // Cleanup, asserted: remove the rows directly through PostgREST, independent of the UI under test (points cascade).
     await deleteTripsByCity(request, city);
   });
 

@@ -22,17 +22,16 @@ type Props = Pick<UseTripsResult, "trips" | "isLoading" | "error"> & {
   /** Re-fetches the list after a failed load. */
   onRetry: () => void;
   /** A trip or point was changed on the server: re-fetch the list. */
-  onChanged?: () => void;
+  onChanged: () => void;
   /** A trip was deleted (called before `onChanged`): the panel moves focus to its heading. */
   onTripDeleted?: () => void;
   /** Writes a message into the panel's always-mounted status region. */
-  announce?: (message: string) => void;
+  announce: (message: string) => void;
 };
 
 const dateFormatter = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
 const HIGHLIGHT_MS = 2500;
 const TRIP_TARGET = "trip";
-const noop = () => undefined;
 
 type OpenForm = { kind: "add"; dayNumber: number } | { kind: "edit"; pointId: string };
 
@@ -62,9 +61,9 @@ export default function TripList({
   sessionExpired = false,
   newTripId = null,
   onRetry,
-  onChanged = noop,
+  onChanged,
   onTripDeleted,
-  announce = noop,
+  announce,
 }: Props) {
   // First load: nothing to show yet.
   if (trips === null) {

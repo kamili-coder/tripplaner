@@ -1,14 +1,17 @@
 import React, { useState } from "react";
-import { CircleCheck, Plus, RotateCcw } from "lucide-react";
+import { CircleCheck, Pencil, Plus, RotateCcw } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import ConfirmDelete from "@/components/trips/ConfirmDelete";
+import DayPointsList from "@/components/trips/DayPointsList";
 import GeneratorForm from "@/components/trips/GeneratorForm";
 import PlanReview from "@/components/trips/PlanReview";
+import PointForm from "@/components/trips/PointForm";
 import TripList from "@/components/trips/TripList";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { savedTripMessage } from "@/lib/saved-trip";
 import { MAX_TRIP_DAYS, MIN_TRIP_DAYS } from "@/lib/services/itinerary-schema";
-import type { GeneratedTripPlan, GenerateTripRequest, TripPoint, TripWithPoints } from "@/types";
+import type { DayWithPoints, GeneratedTripPlan, GenerateTripRequest, TripPoint, TripWithPoints } from "@/types";
 
 // Fixtures only: nothing on this page calls the network.
 
@@ -87,6 +90,15 @@ function fixtureTrips(section: string): TripWithPoints[] {
     },
   ];
 }
+
+/** A day with one place and a day emptied of its places, as a saved trip renders them. */
+const POINT_DAYS: DayWithPoints<TripPoint>[] = [
+  {
+    day_number: 1,
+    points: [point("manage", 1, 0, "Belém Tower", "Climb to the top for the river view.")],
+  },
+  { day_number: 2, points: [] },
+];
 
 const LIST_ERROR = "We couldn't load your trips. Please try again.";
 const SESSION_EXPIRED = "Your session has expired. Please sign in again.";
@@ -262,21 +274,36 @@ export default function KitchenSink() {
 
       <Section title="Trip list">
         <Cell label="Loading (first load)">
-          <TripList trips={null} isLoading error={null} onRetry={noop} />
+          <TripList trips={null} isLoading error={null} onRetry={noop} onChanged={noop} announce={noop} />
         </Cell>
         <Cell label="Error (first load)">
-          <TripList trips={null} isLoading={false} error={LIST_ERROR} onRetry={noop} />
+          <TripList trips={null} isLoading={false} error={LIST_ERROR} onRetry={noop} onChanged={noop} announce={noop} />
         </Cell>
         <Cell label="Session expired">
-          <TripList trips={null} isLoading={false} error={SESSION_EXPIRED} sessionExpired onRetry={noop} />
+          <TripList
+            trips={null}
+            isLoading={false}
+            error={SESSION_EXPIRED}
+            sessionExpired
+            onRetry={noop}
+            onChanged={noop}
+            announce={noop}
+          />
         </Cell>
         <Cell label="Empty">
-          <TripList trips={[]} isLoading={false} error={null} onRetry={noop} />
+          <TripList trips={[]} isLoading={false} error={null} onRetry={noop} onChanged={noop} announce={noop} />
         </Cell>
         <Cell label="Error with list (failed refresh)">
-          <TripList trips={fixtureTrips("error")} isLoading={false} error={LIST_ERROR} onRetry={noop} />
+          <TripList
+            trips={fixtureTrips("error")}
+            isLoading={false}
+            error={LIST_ERROR}
+            onRetry={noop}
+            onChanged={noop}
+            announce={noop}
+          />
         </Cell>
-        <Cell label="List (saved: status message, new trip expanded and highlighted)">
+        <Cell label="List (saved: status message, new trip expanded and highlighted; expanded shows Edit / Delete per place, Add place per day, Delete trip)">
           <div className="space-y-4">
             <Button
               type="button"
@@ -300,8 +327,91 @@ export default function KitchenSink() {
               error={null}
               newTripId={listTrips[0].id}
               onRetry={noop}
+              onChanged={noop}
+              announce={noop}
             />
           </div>
+        </Cell>
+      </Section>
+
+      <Section
+        title="Manage places"
+        note="The controls inside an expanded trip, rendered from fixtures (nothing is sent). The confirmation opens on click; Escape or Cancel closes it."
+      >
+        <Cell label="Day list: places with Edit / Delete, an empty day, Add place per day">
+          <DayPointsList
+            days={POINT_DAYS}
+            headingLevel="h3"
+            renderPointActions={(p) => (
+              <>
+                <Button type="button" variant="ghost" size="sm" aria-label={`Edit ${p.name}`}>
+                  <Pencil aria-hidden="true" className="size-4" />
+                  Edit
+                </Button>
+                <ConfirmDelete label="Delete" confirmLabel={`Delete ${p.name}`} pending={false} onConfirm={noop} />
+              </>
+            )}
+            renderDayFooter={(day) => (
+              <div className="mt-3">
+                <Button type="button" variant="outline" size="sm" aria-label={`Add place to day ${day.day_number}`}>
+                  <Plus aria-hidden="true" className="size-4" />
+                  Add place
+                </Button>
+              </div>
+            )}
+          />
+        </Cell>
+        <Cell label="Delete: idle (click Delete to open the confirmation)">
+          <ConfirmDelete label="Delete" confirmLabel="Delete Belém Tower" pending={false} onConfirm={noop} />
+        </Cell>
+        <Cell label="Delete: pending (click Delete: both buttons disabled, spinner)">
+          <ConfirmDelete label="Delete" confirmLabel="Delete Alfama" pending onConfirm={noop} />
+        </Cell>
+        <Cell label="Delete: error (click Delete: message under the buttons)">
+          <ConfirmDelete
+            label="Delete"
+            confirmLabel="Delete LX Factory"
+            pending={false}
+            error="We couldn't delete this place. Please try again."
+            onConfirm={noop}
+          />
+        </Cell>
+        <Cell label="Delete trip (idle; click to open the confirmation)">
+          <ConfirmDelete label="Delete trip" confirmLabel="Delete trip Lisbon" pending={false} onConfirm={noop} />
+        </Cell>
+        <Cell label="Add form: empty">
+          <PointForm submitLabel="Add place" pending={false} onSubmit={noop} onCancel={noop} />
+        </Cell>
+        <Cell label="Add form: validation error (press Add place with the name empty)">
+          <PointForm submitLabel="Add place" pending={false} onSubmit={noop} onCancel={noop} />
+        </Cell>
+        <Cell label="Add form: pending (disabled / loading)">
+          <PointForm
+            initial={{ name: "Pastéis de Belém", description: "Order them warm." }}
+            submitLabel="Add place"
+            pending
+            onSubmit={noop}
+            onCancel={noop}
+          />
+        </Cell>
+        <Cell label="Add form: server error">
+          <PointForm
+            initial={{ name: "Pastéis de Belém", description: null }}
+            submitLabel="Add place"
+            pending={false}
+            error="We couldn't add this place. Please try again."
+            onSubmit={noop}
+            onCancel={noop}
+          />
+        </Cell>
+        <Cell label="Edit form: prefilled">
+          <PointForm
+            initial={{ name: "Alfama", description: "Walk the steep lanes up to the castle." }}
+            submitLabel="Save"
+            pending={false}
+            onSubmit={noop}
+            onCancel={noop}
+          />
         </Cell>
       </Section>
     </div>

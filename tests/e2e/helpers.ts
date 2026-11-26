@@ -33,8 +33,9 @@ export interface SavedTrip {
 
 /**
  * Direct, independent access to the LOCAL Supabase as the E2E user (password grant with the anon
- * key; RLS applies). Used as the oracle for "what is really in the database" and for cleanup,
- * because the app has no delete route. Refuses to run against anything but a local backend.
+ * key; RLS applies). Used as the oracle for "what is really in the database" and for cleanup, which
+ * deletes through PostgREST so it is independent of the UI under test. Refuses to run against anything
+ * but a local backend.
  */
 async function supabaseAsE2EUser(request: APIRequestContext) {
   const url = process.env.SUPABASE_URL;

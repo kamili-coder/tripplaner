@@ -106,9 +106,8 @@ export const POST: APIRoute = async (context) => {
         point_count: pointsToInsert.length,
       });
       // Best-effort cleanup so a failed save doesn't leave a trip with no
-      // points (trips can't be deleted from the UI yet). The response is
-      // save_failed either way, but a failed cleanup leaves an orphan trip,
-      // so it is reported separately.
+      // points. The response is save_failed either way, but a failed cleanup
+      // leaves an orphan trip, so it is reported separately.
       const { error: cleanupError } = await supabase.from("trips").delete().eq("id", trip.id);
       if (cleanupError) {
         reportError("trips.save.cleanup_failed", cleanupError, { user_id: userId, trip_id: trip.id });

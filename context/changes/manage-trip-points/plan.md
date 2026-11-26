@@ -333,35 +333,35 @@ No migration and no data change. Existing trips already satisfy `1 ≤ day_numbe
 
 #### Automated
 
-- [x] 2.1 Unit/API tests pass: `npm test`
-- [x] 2.2 DB isolation and write tests pass against local Supabase: `npm run test:db`
-- [x] 2.3 Linting passes: `npm run lint`
-- [x] 2.4 UI literal scan passes: `npm run lint:ui`
-- [x] 2.5 Production build succeeds: `npm run build`
-- [x] 2.6 E2E add/edit spec passes: `E2E_PORT=4399 npx playwright test add-and-edit-point`
+- [x] 2.1 Unit/API tests pass: `npm test` — c4c6156
+- [x] 2.2 DB isolation and write tests pass against local Supabase: `npm run test:db` — c4c6156
+- [x] 2.3 Linting passes: `npm run lint` — c4c6156
+- [x] 2.4 UI literal scan passes: `npm run lint:ui` — c4c6156
+- [x] 2.5 Production build succeeds: `npm run build` — c4c6156
+- [x] 2.6 E2E add/edit spec passes: `E2E_PORT=4399 npx playwright test add-and-edit-point` — c4c6156
 
 #### Manual
 
-- [x] 2.7 Add a point to a day and to an empty day; it appears last and survives a reload
-- [x] 2.8 Edit a point; cancel and Escape restore the original text
-- [x] 2.9 Empty name and over-long values show a clear message and nothing is saved
-- [x] 2.10 Keyboard-only: focus returns to the opening control after save or cancel
-- [x] 2.11 The unsaved plan review on `/trips/new` looks and behaves exactly as before
+- [x] 2.7 Add a point to a day and to an empty day; it appears last and survives a reload — c4c6156
+- [x] 2.8 Edit a point; cancel and Escape restore the original text — c4c6156
+- [x] 2.9 Empty name and over-long values show a clear message and nothing is saved — c4c6156
+- [x] 2.10 Keyboard-only: focus returns to the opening control after save or cancel — c4c6156
+- [x] 2.11 The unsaved plan review on `/trips/new` looks and behaves exactly as before — c4c6156
 
 ### Phase 3: Visual gate and close-out
 
 #### Automated
 
-- [ ] 3.1 Linting passes: `npm run lint`
-- [ ] 3.2 UI literal scan passes: `npm run lint:ui`
-- [ ] 3.3 All unit/API tests pass: `npm test`
-- [ ] 3.4 DB tests pass: `npm run test:db`
-- [ ] 3.5 Production build succeeds: `npm run build`
-- [ ] 3.6 Auth smoke passes against a running server: `npm run smoke`
-- [ ] 3.7 Full E2E suite passes: `E2E_PORT=4399 npx playwright test`
+- [x] 3.1 Linting passes: `npm run lint`
+- [x] 3.2 UI literal scan passes: `npm run lint:ui`
+- [x] 3.3 All unit/API tests pass: `npm test`
+- [x] 3.4 DB tests pass: `npm run test:db`
+- [x] 3.5 Production build succeeds: `npm run build`
+- [x] 3.6 Auth smoke passes against a running server: `npm run smoke`
+- [x] 3.7 Full E2E suite passes: `E2E_PORT=4399 npx playwright test`
 
 #### Manual
 
-- [ ] 3.8 `/dev/kitchen-sink` shows every new state in light and dark and at narrow width
-- [ ] 3.9 Screen-reader spot check: delete, add and edit outcomes are announced by the status region
-- [ ] 3.10 Roadmap shows the merged slice as `planning` → `in-progress`, ready for `/10x-archive` to mark it `done`
+- [x] 3.8 `/dev/kitchen-sink` shows every new state in light and dark and at narrow width
+- [x] 3.9 Screen-reader spot check: delete, add and edit outcomes are announced by the status region
+- [x] 3.10 Roadmap shows the merged slice as `planning` → `in-progress`, ready for `/10x-archive` to mark it `done`
