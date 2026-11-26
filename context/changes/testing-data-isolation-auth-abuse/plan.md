@@ -267,30 +267,30 @@ None. No schema or data changes.
 
 #### Automated
 
-- [x] 1.1 DB tests pass against local Supabase: `npm run test:db`
-- [x] 1.2 Plain-Node tests unaffected: `npm test`
-- [x] 1.3 Linting passes: `npm run lint`
-- [x] 1.4 Formatting clean: `npx prettier --check tests`
-- [x] 1.5 Mutation check: temporarily loosening `trips_select_own` and `trip_points_update_own` to `using (true)` (local DB only) makes at least one new B/anon test fail per policy, then restore
+- [x] 1.1 DB tests pass against local Supabase: `npm run test:db` — 293f2e4
+- [x] 1.2 Plain-Node tests unaffected: `npm test` — 293f2e4
+- [x] 1.3 Linting passes: `npm run lint` — 293f2e4
+- [x] 1.4 Formatting clean: `npx prettier --check tests` — 293f2e4
+- [x] 1.5 Mutation check: temporarily loosening `trips_select_own` and `trip_points_update_own` to `using (true)` (local DB only) makes at least one new B/anon test fail per policy, then restore — 293f2e4
 
 #### Manual
 
-- [x] 1.6 The error shape for the foreign insert (42501 vs empty result) is recorded in the test comment and in test-plan §6.6 notes
-- [x] 1.7 Test names read as the risk statement (B cannot read/change/delete A's plan)
+- [x] 1.6 The error shape for the foreign insert (42501 vs empty result) is recorded in the test comment and in test-plan §6.6 notes — 293f2e4
+- [x] 1.7 Test names read as the risk statement (B cannot read/change/delete A's plan) — 293f2e4
 
 ### Phase 2: City validation and Gemini call-limit KNOWN GAP
 
 #### Automated
 
-- [ ] 2.1 New and existing route tests pass: `npm test`
-- [ ] 2.2 Existing Gemini-boundary tests still pass (helper change is additive): `npm test`
-- [ ] 2.3 Linting passes: `npm run lint`
-- [ ] 2.4 Formatting clean: `npx prettier --check tests`
+- [x] 2.1 New and existing route tests pass: `npm test`
+- [x] 2.2 Existing Gemini-boundary tests still pass (helper change is additive): `npm test`
+- [x] 2.3 Linting passes: `npm run lint`
+- [x] 2.4 Formatting clean: `npx prettier --check tests`
 
 #### Manual
 
-- [ ] 2.5 Reading the KNOWN GAP test makes clear it documents a missing control, not a passing guarantee
-- [ ] 2.6 Accepted-today tests are visibly labeled as current behavior
+- [x] 2.5 Reading the KNOWN GAP test makes clear it documents a missing control, not a passing guarantee
+- [x] 2.6 Accepted-today tests are visibly labeled as current behavior
 
 ### Phase 3: Route protection smoke probes
 

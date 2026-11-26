@@ -15,6 +15,8 @@ export interface ScriptedFetch {
   /** Number of fetch calls made, including calls beyond the script. */
   readonly calls: number;
   readonly urls: string[];
+  /** Request body text per call (`""` when the call had none), parallel to `urls`. */
+  readonly bodies: string[];
 }
 
 /**
@@ -24,14 +26,17 @@ export interface ScriptedFetch {
  */
 export function scriptFetch(steps: FetchStep[]): ScriptedFetch {
   const urls: string[] = [];
+  const bodies: string[] = [];
   const state: ScriptedFetch = {
     get calls() {
       return urls.length;
     },
     urls,
+    bodies,
   };
 
-  vi.stubGlobal("fetch", (input: string | URL | Request) => {
+  vi.stubGlobal("fetch", (input: string | URL | Request, init?: RequestInit) => {
+    bodies.push(typeof init?.body === "string" ? init.body : "");
     urls.push(typeof input === "string" ? input : input instanceof URL ? input.href : input.url);
     const step: FetchStep | undefined = steps.at(urls.length - 1);
     if (!step) {
