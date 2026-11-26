@@ -34,3 +34,16 @@ export interface GeneratedTripPlan extends GenerateTripRequest {
 export interface ApiErrorResponse {
   error: string;
 }
+
+/** Body of `POST /api/trips/:id/points`: a user-written place appended to a day. */
+export interface AddPointRequest {
+  day_number: number;
+  name: string;
+  description?: string;
+}
+
+/** Body of `PATCH /api/trips/:id/points/:pointId`: only the name and description can change. */
+export interface UpdatePointRequest {
+  name: string;
+  description?: string | null;
+}

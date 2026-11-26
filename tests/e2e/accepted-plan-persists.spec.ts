@@ -6,13 +6,13 @@
 // Facet: the UI -> API -> DB path and a real SSR reload. Mid-write failures (non-transactional save) are
 // covered by tests/db/trips-save-failure.test.ts, not here.
 import { test, expect } from "@playwright/test";
-import { deleteTripsByCity, readTripsByCity, submitGeneration } from "./helpers";
+import { deleteTripsByCity, readTripsByCity, submitGeneration, tripToggle } from "./helpers";
 
 test.describe("accepted plan persists", () => {
   const city = `E2E happy ${Date.now()}`;
 
   test.afterEach(async ({ request }) => {
-    // Cleanup, asserted: the app has no delete route, so remove the rows directly (points cascade).
+    // Cleanup, asserted: remove the rows directly through PostgREST, independent of the UI under test (points cascade).
     await deleteTripsByCity(request, city);
   });
 
@@ -39,7 +39,7 @@ test.describe("accepted plan persists", () => {
     // The saved trip arrives expanded and announced; the one-shot `saved` parameter is removed from the address bar.
     const trip = page.getByRole("article", { name: city });
     await expect(trip).toBeVisible();
-    await expect(trip.getByRole("button", { name: city })).toHaveAttribute("aria-expanded", "true");
+    await expect(tripToggle(trip, city)).toHaveAttribute("aria-expanded", "true");
     await expect(
       page.getByRole("status").filter({ hasText: `Your 2-day trip to ${city} has been saved.` }),
     ).toBeVisible();
@@ -48,9 +48,9 @@ test.describe("accepted plan persists", () => {
     // A real reload re-renders the list from the server, not from client state: the trip stays, the message does not.
     await page.reload();
     await expect(trip).toBeVisible();
-    await expect(trip.getByRole("button", { name: city })).toHaveAttribute("aria-expanded", "false");
+    await expect(tripToggle(trip, city)).toHaveAttribute("aria-expanded", "false");
     await expect(page.getByText(`Your 2-day trip to ${city} has been saved.`)).toHaveCount(0);
-    await trip.getByRole("button", { name: city }).click();
+    await tripToggle(trip, city).click();
     for (const day of [1, 2]) {
       for (const stop of [1, 2]) {
         await expect(trip.getByText(`${city} day ${day} stop ${stop}`)).toBeVisible();

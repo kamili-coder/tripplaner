@@ -5,23 +5,13 @@ import { createClient } from "@/lib/supabase";
 import {
   daySchema,
   hasValidDayCount,
+  MAX_POINTS_PER_DAY,
   MAX_TRIP_DAYS,
   MIN_TRIP_DAYS,
-  pointSchema,
+  savePointSchema,
 } from "@/lib/services/itinerary-schema";
 
 export const prerender = false;
-
-// The save body is client-controlled, so unlike the lenient Gemini-side
-// schema it caps text length and point count before anything hits the DB.
-const MAX_POINT_NAME_LENGTH = 200;
-const MAX_POINT_DESCRIPTION_LENGTH = 2000;
-const MAX_POINTS_PER_DAY = 20;
-
-const savePointSchema = pointSchema.extend({
-  name: z.string().min(1).max(MAX_POINT_NAME_LENGTH),
-  description: z.string().max(MAX_POINT_DESCRIPTION_LENGTH).optional(),
-});
 
 const saveRequestSchema = z.object({
   city: z.string().trim().min(1).max(100),
@@ -116,9 +106,8 @@ export const POST: APIRoute = async (context) => {
         point_count: pointsToInsert.length,
       });
       // Best-effort cleanup so a failed save doesn't leave a trip with no
-      // points (trips can't be deleted from the UI yet). The response is
-      // save_failed either way, but a failed cleanup leaves an orphan trip,
-      // so it is reported separately.
+      // points. The response is save_failed either way, but a failed cleanup
+      // leaves an orphan trip, so it is reported separately.
       const { error: cleanupError } = await supabase.from("trips").delete().eq("id", trip.id);
       if (cleanupError) {
         reportError("trips.save.cleanup_failed", cleanupError, { user_id: userId, trip_id: trip.id });

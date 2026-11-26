@@ -1,4 +1,4 @@
-import { expect, type APIRequestContext, type Page } from "@playwright/test";
+import { expect, type APIRequestContext, type Locator, type Page } from "@playwright/test";
 
 /**
  * Astro React islands drop input typed before they hydrate. Every island has
@@ -33,8 +33,9 @@ export interface SavedTrip {
 
 /**
  * Direct, independent access to the LOCAL Supabase as the E2E user (password grant with the anon
- * key; RLS applies). Used as the oracle for "what is really in the database" and for cleanup,
- * because the app has no delete route. Refuses to run against anything but a local backend.
+ * key; RLS applies). Used as the oracle for "what is really in the database" and for cleanup, which
+ * deletes through PostgREST so it is independent of the UI under test. Refuses to run against anything
+ * but a local backend.
  */
 async function supabaseAsE2EUser(request: APIRequestContext) {
   const url = process.env.SUPABASE_URL;
@@ -71,4 +72,13 @@ export async function deleteTripsByCity(request: APIRequestContext, city: string
   const res = await request.delete(`${db.rest}/trips`, { headers: db.headers, params: { city: `eq.${city}` } });
   await expect(res).toBeOK();
   expect(await readTripsByCity(request, city)).toEqual([]);
+}
+
+/**
+ * The expand/collapse button in a saved trip's header. Its accessible name is the city plus a summary, so it is
+ * matched by the start of the name; the per-point and per-trip Delete buttons all start with "Delete".
+ */
+export function tripToggle(trip: Locator, city: string): Locator {
+  const escaped = city.replace(/\W/g, (char) => `\\${char}`);
+  return trip.getByRole("button", { name: new RegExp(`^${escaped}`) });
 }

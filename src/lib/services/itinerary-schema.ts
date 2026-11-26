@@ -24,6 +24,17 @@ export const pointSchema = z.object({
   longitude: z.number().min(-180).max(180).optional(),
 });
 
+// Client-controlled bodies (save, add/edit a point) cap text length and point count
+// before anything hits the DB, unlike the lenient Gemini-side schema above.
+export const MAX_POINT_NAME_LENGTH = 200;
+export const MAX_POINT_DESCRIPTION_LENGTH = 2000;
+export const MAX_POINTS_PER_DAY = 20;
+
+export const savePointSchema = pointSchema.extend({
+  name: z.string().min(1).max(MAX_POINT_NAME_LENGTH),
+  description: z.string().max(MAX_POINT_DESCRIPTION_LENGTH).optional(),
+});
+
 export const daySchema = z.object({
   day_number: z.number().int().min(1),
   points: z.array(pointSchema).min(1),
@@ -111,4 +122,26 @@ export function hasValidDayCount(plan: ItineraryPlan, dayCount: number): boolean
     }
   }
   return true;
+}
+
+/** Body of `POST /api/trips/:id/points`; the strings are trimmed and an empty description is stored as null. */
+export const addPointRequestSchema = z
+  .object({
+    day_number: z.number().int().min(1),
+    name: z.string().trim().min(1).max(MAX_POINT_NAME_LENGTH),
+    description: z.string().trim().max(MAX_POINT_DESCRIPTION_LENGTH).optional(),
+  })
+  .strict();
+
+/** Body of `PATCH /api/trips/:id/points/:pointId`; `.strict()` keeps day, order and coordinates read-only. */
+export const updatePointRequestSchema = z
+  .object({
+    name: z.string().trim().min(1).max(MAX_POINT_NAME_LENGTH),
+    description: z.string().trim().max(MAX_POINT_DESCRIPTION_LENGTH).nullable().optional(),
+  })
+  .strict();
+
+/** A trimmed description that is empty is stored as null, never as an empty string. */
+export function emptyToNull(value: string): string | null {
+  return value === "" ? null : value;
 }
