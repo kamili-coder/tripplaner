@@ -45,11 +45,14 @@ const GENERATION_DEADLINE_MS = 60_000;
  */
 export class ItineraryGenerationError extends Error {
   cause: "upstream" | "invalid_response";
+  /** The underlying error (network failure, JSON.parse error, zod issues), kept for logging. */
+  originalError?: unknown;
 
-  constructor(message: string, cause: "upstream" | "invalid_response") {
+  constructor(message: string, cause: "upstream" | "invalid_response", originalError?: unknown) {
     super(message);
     this.name = "ItineraryGenerationError";
     this.cause = cause;
+    this.originalError = originalError;
   }
 }
 
@@ -112,8 +115,8 @@ export async function generateItinerary(city: string, dayCount: number): Promise
         body: requestBody,
         signal: AbortSignal.timeout(Math.max(0, Math.min(ATTEMPT_TIMEOUT_MS, deadline - Date.now()))),
       });
-    } catch {
-      throw new ItineraryGenerationError("Failed to reach the Gemini API.", "upstream");
+    } catch (error) {
+      throw new ItineraryGenerationError("Failed to reach the Gemini API.", "upstream", error);
     }
 
     // Jittered (0.5–1.5 × base) so concurrent requests don't retry in lockstep.
@@ -135,8 +138,8 @@ export async function generateItinerary(city: string, dayCount: number): Promise
   let body: unknown;
   try {
     body = await response.json();
-  } catch {
-    throw new ItineraryGenerationError("Gemini response was not valid JSON.", "invalid_response");
+  } catch (error) {
+    throw new ItineraryGenerationError("Gemini response was not valid JSON.", "invalid_response", error);
   }
 
   // Gemini can return HTTP 200 with no usable candidate — e.g. a
@@ -152,13 +155,17 @@ export async function generateItinerary(city: string, dayCount: number): Promise
   let parsedJson: unknown;
   try {
     parsedJson = JSON.parse(text);
-  } catch {
-    throw new ItineraryGenerationError("Gemini response was not valid JSON.", "invalid_response");
+  } catch (error) {
+    throw new ItineraryGenerationError("Gemini response was not valid JSON.", "invalid_response", error);
   }
 
   const result = geminiRawItineraryResponseSchema.safeParse(parsedJson);
   if (!result.success) {
-    throw new ItineraryGenerationError("Gemini response did not match the itinerary schema.", "invalid_response");
+    throw new ItineraryGenerationError(
+      "Gemini response did not match the itinerary schema.",
+      "invalid_response",
+      result.error,
+    );
   }
 
   if (!result.data.city_recognized) {

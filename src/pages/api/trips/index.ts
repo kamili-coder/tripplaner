@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { APIRoute } from "astro";
+import { reportError } from "@/lib/logger";
 import { createClient } from "@/lib/supabase";
 import {
   daySchema,
@@ -84,6 +85,7 @@ export const POST: APIRoute = async (context) => {
       .single();
 
     if (tripError) {
+      reportError("trips.save.insert_trip_failed", tripError, { user_id: userId, day_count });
       return new Response(JSON.stringify({ error: "save_failed" }), {
         status: 500,
         headers: { "Content-Type": "application/json" },
@@ -108,10 +110,19 @@ export const POST: APIRoute = async (context) => {
     const { data: tripPoints, error: pointsError } = await supabase.from("trip_points").insert(pointsToInsert).select();
 
     if (pointsError) {
+      reportError("trips.save.insert_points_failed", pointsError, {
+        user_id: userId,
+        trip_id: trip.id,
+        point_count: pointsToInsert.length,
+      });
       // Best-effort cleanup so a failed save doesn't leave a trip with no
-      // points (trips can't be deleted from the UI yet); errors are ignored
-      // because the response is save_failed either way.
-      await supabase.from("trips").delete().eq("id", trip.id);
+      // points (trips can't be deleted from the UI yet). The response is
+      // save_failed either way, but a failed cleanup leaves an orphan trip,
+      // so it is reported separately.
+      const { error: cleanupError } = await supabase.from("trips").delete().eq("id", trip.id);
+      if (cleanupError) {
+        reportError("trips.save.cleanup_failed", cleanupError, { user_id: userId, trip_id: trip.id });
+      }
       return new Response(JSON.stringify({ error: "save_failed" }), {
         status: 500,
         headers: { "Content-Type": "application/json" },
@@ -122,7 +133,8 @@ export const POST: APIRoute = async (context) => {
       status: 201,
       headers: { "Content-Type": "application/json" },
     });
-  } catch {
+  } catch (error) {
+    reportError("trips.save.unexpected", error, { user_id: userId });
     return new Response(JSON.stringify({ error: "unexpected_error" }), {
       status: 500,
       headers: { "Content-Type": "application/json" },
@@ -153,6 +165,7 @@ export const GET: APIRoute = async (context) => {
     .order("created_at", { ascending: false });
 
   if (error) {
+    reportError("trips.list.fetch_failed", error, { user_id: context.locals.user.id });
     return new Response(JSON.stringify({ error: "fetch_failed" }), {
       status: 500,
       headers: { "Content-Type": "application/json" },
