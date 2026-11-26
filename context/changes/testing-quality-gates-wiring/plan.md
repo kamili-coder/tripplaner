@@ -269,7 +269,7 @@ None. No data or runtime behavior changes. Anyone adding or removing tests must 
 #### Manual
 
 - [x] 1.7 `npm run test:db` locally with Supabase up passes, and its floor check passes with the recorded DB counts — af96955
-- [ ] 1.8 CI `ci` and `smoke` jobs show the floor step green on the PR
+- [x] 1.8 CI `ci` and `smoke` jobs show the floor step green on the PR — 2dae5ac
 
 ### Phase 2: Error-body leak test
 
@@ -297,8 +297,8 @@ None. No data or runtime behavior changes. Anyone adding or removing tests must 
 
 #### Manual
 
-- [ ] 3.7 CI `smoke` job shows self-test and scan steps green on the PR
-- [ ] 3.8 The PR log never prints the canary value
+- [x] 3.7 CI `smoke` job shows self-test and scan steps green on the PR — 2dae5ac
+- [x] 3.8 The PR log never prints the canary value — 2dae5ac
 - [x] 3.9 Decide (and note in test-plan §6.6) whether to also run `wrangler deploy --dry-run --outdir` to answer whether `.dev.vars` is uploaded; not required by this plan — c7ebc46
 
 ### Phase 4: Pre-commit tests and documentation
