@@ -45,7 +45,7 @@ A traveler planning a trip knows the destination and day count, but turning that
 | F-01 | trip-data-schema | (foundation) minimal `trips` + `trip_points` schema exists, with per-user RLS policies | — | Access Control, FR-005, FR-006 | done |
 | F-02 | production-deploy-pipeline | (foundation) `wrangler deploy` wired into CI/CD with secrets configured so the app is actually publicly reachable | — | FR-001 (Socrates rationale) | done |
 | S-01 | generate-and-save-trip-plan | user enters a city + day count, reviews an AI-generated day-grouped plan, accepts it, and sees it in their trip panel | F-01 | US-01, FR-001, FR-002, FR-003, FR-004, FR-005, FR-006 | done |
-| S-02 | manage-trip-points | user adds and edits points of a saved trip, and deletes a single point or an entire saved trip (merged former S-02 + S-03) | S-01 | FR-007, FR-008, FR-009, FR-010 | in-progress |
+| S-02 | manage-trip-points | user adds and edits points of a saved trip, and deletes a single point or an entire saved trip (merged former S-02 + S-03) | S-01 | FR-007, FR-008, FR-009, FR-010 | done |
 
 ## Streams
 
@@ -120,7 +120,7 @@ Foundations below assume these are present and do NOT re-scaffold them.
 - **Blockers:** —
 - **Unknowns:** —
 - **Risk:** Nice-to-have and additive to S-01's data model (no migration: RLS and cascade already exist). Merged from the former S-02 (edit) and S-03 (delete) because both touch the same list UI and routes; delivered in phases, delete first, so it stays shippable if time runs short. Deletes need the confirmation step to respect the "an accepted, saved plan is never silently lost" guardrail.
-- **Status:** in-progress
+- **Status:** done
 
 ## Backlog Handoff
 
@@ -153,3 +153,4 @@ _Empty — this is the first milestone._
 - **F-01: (foundation) minimal `trips` + `trip_points` schema exists, with per-user RLS policies** — Archived 2026-09-26 → `context/archive/2026-09-26-trip-data-schema/`. Lesson: —.
 - **F-02: (foundation) `wrangler deploy` wired into CI/CD with secrets configured so the app is actually publicly reachable** — Archived 2026-09-26 → `context/archive/2026-09-26-production-deploy-pipeline/`. Lesson: —.
 - **S-01: user can enter a city and a number of days, review an AI-generated day-grouped plan, accept it, and see it in their trip panel.** — Archived 2026-09-28 → `context/archive/2026-09-26-generate-and-save-trip-plan/`. Lesson: —.
+- **S-02: user can add their own sightseeing points to a saved trip, edit existing points, delete a single point, or delete an entire saved trip (with an inline confirmation)** — Archived 2026-11-26 → `context/archive/2026-11-26-manage-trip-points/`. Lesson: —.
