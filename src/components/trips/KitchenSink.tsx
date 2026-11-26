@@ -1,10 +1,12 @@
 import React, { useState } from "react";
-import { Plus, RotateCcw } from "lucide-react";
+import { CircleCheck, Plus, RotateCcw } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import GeneratorForm from "@/components/trips/GeneratorForm";
 import PlanReview from "@/components/trips/PlanReview";
 import TripList from "@/components/trips/TripList";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { savedTripMessage } from "@/lib/saved-trip";
 import { MAX_TRIP_DAYS, MIN_TRIP_DAYS } from "@/lib/services/itinerary-schema";
 import type { GeneratedTripPlan, GenerateTripRequest, TripPoint, TripWithPoints } from "@/types";
 
@@ -113,7 +115,7 @@ export function Section({ title, note, children }: { title: string; note?: strin
   );
 }
 
-/** Dev-only visual gate: every state of the /trips view, rendered from fixtures. */
+/** Dev-only visual gate: every state of the /trips/new and /trips views, rendered from fixtures. */
 export default function KitchenSink() {
   // Re-keying the list remounts the new trip, which replays its (timed) highlight.
   const [highlightRun, setHighlightRun] = useState(0);
@@ -126,7 +128,6 @@ export default function KitchenSink() {
     isLoading: false,
     submitted: null,
     error: null,
-    successMessage: null,
     onCityChange: noop,
     onDayCountChange: noop,
     onSubmit: noopSubmit,
@@ -138,8 +139,8 @@ export default function KitchenSink() {
       <div>
         <h1 className="text-foreground text-2xl font-semibold">Kitchen sink</h1>
         <p className="text-muted-foreground text-sm">
-          Every state of the /trips view and the auth screens from fixtures. Hover and Tab through the controls to check
-          hover and focus.
+          Every state of the /trips/new and /trips views and the auth screens from fixtures. Hover and Tab through the
+          controls to check hover and focus.
         </p>
       </div>
 
@@ -186,7 +187,7 @@ export default function KitchenSink() {
       </Section>
 
       <Section title="Generator form" note="Empty: N/A, the form always renders.">
-        <Cell label="Default" id="new-trip">
+        <Cell label="Default">
           <GeneratorForm {...formBase} city="" dayCount="" />
         </Cell>
         <Cell label="Field error">
@@ -228,9 +229,6 @@ export default function KitchenSink() {
             error={SESSION_EXPIRED}
             sessionExpired
           />
-        </Cell>
-        <Cell label="Success">
-          <GeneratorForm {...formBase} city="" dayCount="" successMessage="Your 2-day trip to Kraków has been saved." />
         </Cell>
       </Section>
 
@@ -278,7 +276,7 @@ export default function KitchenSink() {
         <Cell label="Error with list (failed refresh)">
           <TripList trips={fixtureTrips("error")} isLoading={false} error={LIST_ERROR} onRetry={noop} />
         </Cell>
-        <Cell label="List (new trip expanded and highlighted)">
+        <Cell label="List (saved: status message, new trip expanded and highlighted)">
           <div className="space-y-4">
             <Button
               type="button"
@@ -291,6 +289,10 @@ export default function KitchenSink() {
               <RotateCcw />
               Replay highlight
             </Button>
+            <Alert key={`status-${highlightRun}`} variant="success" role="status">
+              <CircleCheck aria-hidden="true" />
+              <AlertDescription>{savedTripMessage(listTrips[0])}</AlertDescription>
+            </Alert>
             <TripList
               key={highlightRun}
               trips={listTrips}

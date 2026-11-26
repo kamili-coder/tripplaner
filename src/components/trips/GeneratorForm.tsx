@@ -1,5 +1,5 @@
 import React, { useId } from "react";
-import { CircleAlert, CircleCheck, RotateCcw, Sparkles } from "lucide-react";
+import { CircleAlert, RotateCcw, Sparkles } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -21,16 +21,15 @@ interface Props {
   error: string | null;
   /** The error comes from an expired session: a "Sign in" link is shown next to the message. */
   sessionExpired?: boolean;
-  successMessage: string | null;
   onCityChange: (value: string) => void;
   onDayCountChange: (value: string) => void;
   onSubmit: (e: React.SubmitEvent<HTMLFormElement>) => void;
   onTryAgain: () => void;
-  /** Lets the flow return focus to the city field after Accept/Discard. */
+  /** Lets the flow return focus to the city field after Discard. */
   cityInputRef?: React.Ref<HTMLInputElement>;
 }
 
-/** The city/day-count form with its success, loading and error states. Stateless: the flow owns state and fetching. */
+/** The city/day-count form with its loading and error states. Stateless: the flow owns state and fetching. */
 export default function GeneratorForm({
   city,
   dayCount,
@@ -41,7 +40,6 @@ export default function GeneratorForm({
   submitted,
   error,
   sessionExpired = false,
-  successMessage,
   onCityChange,
   onDayCountChange,
   onSubmit,
@@ -57,14 +55,6 @@ export default function GeneratorForm({
 
   return (
     <div className="space-y-4">
-      {successMessage && (
-        // No alert role: the flow's live region already announces the message once.
-        <Alert variant="success" role={undefined}>
-          <CircleCheck aria-hidden="true" />
-          <AlertDescription>{successMessage}</AlertDescription>
-        </Alert>
-      )}
-
       <form className="space-y-4" onSubmit={onSubmit} noValidate aria-busy={isLoading}>
         {/* Controls apply their own disabled:opacity-50; the fieldset adds none, so it is not stacked. */}
         <fieldset disabled={isLoading} className="space-y-4">

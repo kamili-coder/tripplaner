@@ -10,13 +10,15 @@ interface Props {
 
 // The override is honoured only in dev, so a production page can never show someone other than the session user.
 const email = (import.meta.env.DEV ? Astro.props.userEmail : undefined) ?? Astro.locals.user?.email;
-const isTrips = Astro.url.pathname.replace(/\/$/, "") === "/trips";
+const path = Astro.url.pathname.length > 1 ? Astro.url.pathname.replace(/\/+$/, "") : Astro.url.pathname;
+const isTrips = path === "/trips";
+const isNewTrip = path === "/trips/new";
 ---
 
 <header class="border-border bg-background/95 sticky top-0 z-10 border-b backdrop-blur">
   <div class="mx-auto flex h-14 w-full max-w-3xl items-center justify-between gap-2 px-4">
     <a
-      href="/trips"
+      href="/trips/new"
       class="text-foreground focus-visible:ring-ring flex shrink-0 items-center gap-2 rounded-md font-semibold outline-none focus-visible:ring-3"
     >
       <Compass aria-hidden="true" className="text-primary size-6" />
@@ -35,7 +37,11 @@ const isTrips = Astro.url.pathname.replace(/\/$/, "") === "/trips";
         <span class="sm:hidden">Trips</span>
         <span class="hidden sm:inline">My trips</span>
       </a>
-      <a href="/trips#new-trip" class:list={[buttonVariants({ size: "sm" })]}>
+      <a
+        href="/trips/new"
+        aria-current={isNewTrip ? "page" : undefined}
+        class:list={[cn(buttonVariants({ size: "sm" }), isNewTrip && "ring-ring ring-2")]}
+      >
         <Plus aria-hidden="true" />
         <span class="sm:hidden">New</span>
         <span class="hidden sm:inline">New trip</span>

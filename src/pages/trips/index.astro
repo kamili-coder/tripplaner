@@ -1,0 +1,19 @@
+---
+import { Plus } from "lucide-react";
+import AppLayout from "@/layouts/AppLayout.astro";
+import TripsPanel from "@/components/trips/TripsPanel";
+import { buttonVariants } from "@/components/ui/button";
+---
+
+<AppLayout title="My trips · TripPlanner">
+  <div class="space-y-6">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <h1 class="text-foreground text-2xl font-semibold">My trips</h1>
+      <a href="/trips/new" class:list={[buttonVariants()]}>
+        <Plus aria-hidden="true" />
+        Plan a new trip
+      </a>
+    </div>
+    <TripsPanel client:load />
+  </div>
+</AppLayout>

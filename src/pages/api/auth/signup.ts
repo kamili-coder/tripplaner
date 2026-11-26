@@ -31,5 +31,5 @@ export const POST: APIRoute = async (context) => {
   }
 
   // No session means the project requires email confirmation before the first sign-in.
-  return context.redirect(data.session ? "/trips" : "/auth/confirm-email");
+  return context.redirect(data.session ? "/trips/new" : "/auth/confirm-email");
 };

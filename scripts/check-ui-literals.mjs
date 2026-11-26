@@ -38,7 +38,7 @@ function listDir(dir, extensions) {
 
 function defaultFiles() {
   return [
-    "src/pages/trips.astro",
+    ...listDir("src/pages/trips", [".astro"]),
     "src/layouts/AppLayout.astro",
     "src/components/AppHeader.astro",
     ...listDir("src/components/trips", [".tsx"]),

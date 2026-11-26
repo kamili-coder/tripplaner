@@ -1,9 +1,9 @@
 ---
 change_id: trips-new-split
 title: Split /trips into the trip list and a /trips/new generator
-status: new
+status: impl_reviewed
 created: 2026-09-30
-updated: 2026-09-30
+updated: 2026-11-26
 archived_at: null
 ---
 

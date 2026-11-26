@@ -1,5 +1,5 @@
 ---
-// Dev-only visual gate for the /trips view and the auth screens. src/middleware.ts 404s /dev/* outside dev,
+// Dev-only visual gate for the /trips/new and /trips views and the auth screens. src/middleware.ts 404s /dev/* outside dev,
 // and the guard below repeats that here so a middleware refactor cannot ship the page.
 // Not in PROTECTED_ROUTES: it renders fixtures only and needs no session.
 // The KitchenSink / AuthKitchenSink client chunks are still emitted to dist/client/_astro; they hold fixtures only
@@ -35,7 +35,7 @@ if (!isDev) Astro.response.status = 404;
 
       <Section
         title="Confirm email"
-        note="Success: sign-up with a session redirects to /trips and has no screen of its own."
+        note="Success: sign-up with a session redirects to /trips/new and has no screen of its own."
       >
         <Cell label="Success">
           <AuthCard title="Check your email" headingLevel={3}>
