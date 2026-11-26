@@ -32,6 +32,11 @@ export function adminClient(): TestClient {
   return createSupabaseClient<Database>(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, noSession);
 }
 
+/** Client with no session at all (anon key only): what an unauthenticated caller can do straight against PostgREST. */
+export function anonClient(): TestClient {
+  return createSupabaseClient<Database>(SUPABASE_URL, SUPABASE_KEY, noSession);
+}
+
 export interface TestUser {
   id: string;
   client: TestClient;
@@ -70,6 +75,24 @@ export async function loadSaveRoute(clientFactory: () => unknown): Promise<APIRo
   vi.doMock("@/lib/supabase", () => ({ createClient: () => clientFactory() }));
   const { POST } = await import("@/pages/api/trips/index");
   return POST;
+}
+
+/** Fresh import of the trips route (GET and POST) whose Supabase client is the one the factory returns. */
+export async function loadTripsRoutes(clientFactory: () => unknown): Promise<{ GET: APIRoute; POST: APIRoute }> {
+  vi.resetModules();
+  vi.doMock("@/lib/supabase", () => ({ createClient: () => clientFactory() }));
+  const { GET, POST } = await import("@/pages/api/trips/index");
+  return { GET, POST };
+}
+
+/** Calls GET /api/trips with a minimal fake Astro context. `user: null` simulates no session. */
+export function callList(route: APIRoute, options: { user: { id: string } | null }): Promise<Response> {
+  const context = {
+    locals: { user: options.user },
+    request: new Request("http://localhost/api/trips", { method: "GET" }),
+    cookies: {},
+  } as unknown as RouteContext;
+  return Promise.resolve(route(context));
 }
 
 /** Calls the route handler with a minimal fake Astro context. `user: null` simulates no session. */
