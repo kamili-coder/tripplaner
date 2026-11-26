@@ -19,6 +19,12 @@ const SUPABASE_URL = requireEnv("SUPABASE_URL");
 const SUPABASE_KEY = requireEnv("SUPABASE_KEY");
 const SUPABASE_SERVICE_ROLE_KEY = requireEnv("SUPABASE_SERVICE_ROLE_KEY");
 
+// These tests create and delete users with a service-role key: refuse anything but a local stack.
+const LOCAL_HOSTS = new Set(["127.0.0.1", "localhost", "[::1]"]);
+if (!LOCAL_HOSTS.has(new URL(SUPABASE_URL).hostname)) {
+  throw new Error(`Refusing to run DB tests against a non-local SUPABASE_URL (${new URL(SUPABASE_URL).hostname}).`);
+}
+
 const noSession = { auth: { persistSession: false, autoRefreshToken: false } };
 
 /** Service-role client for independent reads and cleanup. Never used by the code under test. */
@@ -43,6 +49,8 @@ export async function createTestUser(options: { fetch?: typeof fetch } = {}): Pr
   });
   const { data, error } = await client.auth.signUp({ email, password });
   if (error || !data.user || !data.session) {
+    // Half-succeeded sign-up (user created, no session): do not leave the user behind.
+    if (data.user) await adminClient().auth.admin.deleteUser(data.user.id);
     throw new Error(`Test user sign-up failed: ${error?.message ?? "no session returned"}`);
   }
   const id = data.user.id;
@@ -80,6 +88,12 @@ export function callSave(
     cookies: {},
   } as unknown as RouteContext;
   return Promise.resolve(route(context));
+}
+
+/** Removes every trip (and, by FK cascade, every point) of a user, so a user can be reused across tests. */
+export async function deleteTripsOf(userId: string): Promise<void> {
+  const { error } = await adminClient().from("trips").delete().eq("user_id", userId);
+  if (error) throw new Error(`deleteTripsOf failed: ${error.message}`);
 }
 
 /** Independent admin read of the user's trips, oldest first. */

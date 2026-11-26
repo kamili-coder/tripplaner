@@ -1,6 +1,14 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import type { APIRoute } from "astro";
-import { callSave, createTestUser, loadSaveRoute, readPoints, readTrips, type TestUser } from "../helpers/supabase-db";
+import {
+  callSave,
+  createTestUser,
+  deleteTripsOf,
+  loadSaveRoute,
+  readPoints,
+  readTrips,
+  type TestUser,
+} from "../helpers/supabase-db";
 
 // Expected values below are literals written from the contract (Risk #2), never imported from route code.
 const lisbonPlan = {
@@ -29,12 +37,17 @@ describe("POST /api/trips against local Supabase", () => {
   let user: TestUser;
   let route: APIRoute;
 
-  beforeEach(async () => {
+  // One user per file keeps sign-ups well under the local auth rate limit; rows are cleared after each test.
+  beforeAll(async () => {
     user = await createTestUser();
     route = await loadSaveRoute(() => user.client);
   });
 
   afterEach(async () => {
+    await deleteTripsOf(user.id);
+  });
+
+  afterAll(async () => {
     await user.cleanup();
   });
 
@@ -89,7 +102,8 @@ describe("POST /api/trips against local Supabase", () => {
 
     const trips = await readTrips(user.id);
     expect(trips).toHaveLength(2);
-    expect(trips[1].id).not.toBe(firstTrip.id);
+    const secondTrip = trips.find((t) => t.id !== firstTrip.id);
+    expect(secondTrip).toBeDefined();
 
     // The first trip is exactly as it was right after the first save.
     const firstAfter = trips.find((t) => t.id === firstTrip.id);
@@ -100,15 +114,23 @@ describe("POST /api/trips against local Supabase", () => {
     const points = await readPoints(user.id);
     expect(points).toHaveLength(10);
     expect(points.filter((p) => p.trip_id === firstTrip.id)).toEqual(firstPointsBefore);
-    expect(points.filter((p) => p.trip_id === trips[1].id)).toHaveLength(5);
+    expect(points.filter((p) => p.trip_id === secondTrip?.id)).toHaveLength(5);
   });
 
   describe("rejected input persists nothing", () => {
-    const rejected: { name: string; status: number; body?: unknown; rawBody?: string; anonymous?: boolean }[] = [
-      { name: "invalid JSON", status: 400, rawBody: "{not json" },
+    const rejected: {
+      name: string;
+      status: number;
+      error: string;
+      body?: unknown;
+      rawBody?: string;
+      anonymous?: boolean;
+    }[] = [
+      { name: "invalid JSON", status: 400, error: "invalid_json", rawBody: "{not json" },
       {
         name: "day gap (days 1 and 3 for day_count 3)",
         status: 400,
+        error: "invalid_input",
         body: {
           city: "Lisbon",
           day_count: 3,
@@ -121,11 +143,13 @@ describe("POST /api/trips against local Supabase", () => {
       {
         name: "day_count not matching the days",
         status: 400,
+        error: "invalid_input",
         body: { city: "Lisbon", day_count: 2, days: [{ day_number: 1, points: [{ name: "A" }] }] },
       },
       {
         name: "21 points in one day",
         status: 400,
+        error: "invalid_input",
         body: {
           city: "Lisbon",
           day_count: 1,
@@ -135,14 +159,16 @@ describe("POST /api/trips against local Supabase", () => {
       {
         name: "empty city",
         status: 400,
+        error: "invalid_input",
         body: { city: "", day_count: 1, days: [{ day_number: 1, points: [{ name: "A" }] }] },
       },
-      { name: "no signed-in user", status: 401, body: lisbonPlan, anonymous: true },
+      { name: "no signed-in user", status: 401, error: "unauthorized", body: lisbonPlan, anonymous: true },
     ];
 
-    it.each(rejected)("$name -> $status and 0 rows", async ({ status, body, rawBody, anonymous }) => {
+    it.each(rejected)("$name -> $status and 0 rows", async ({ status, error, body, rawBody, anonymous }) => {
       const response = await callSave(route, { user: anonymous ? null : { id: user.id }, body, rawBody });
       expect(response.status).toBe(status);
+      expect(((await response.json()) as { error: string }).error).toBe(error);
       expect(await readTrips(user.id)).toHaveLength(0);
       expect(await readPoints(user.id)).toHaveLength(0);
     });

@@ -13,6 +13,7 @@ function fail(message) {
 const status = spawnSync(npx, ["supabase", "status", "-o", "env"], {
   encoding: "utf8",
   shell: process.platform === "win32",
+  timeout: 60_000,
 });
 
 if (status.error || status.status !== 0) {

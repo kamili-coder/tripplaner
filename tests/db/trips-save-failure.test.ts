@@ -1,5 +1,13 @@
-import { afterEach, describe, expect, it } from "vitest";
-import { callSave, createTestUser, loadSaveRoute, readPoints, readTrips, type TestUser } from "../helpers/supabase-db";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import {
+  callSave,
+  createTestUser,
+  deleteTripsOf,
+  loadSaveRoute,
+  readPoints,
+  readTrips,
+  type TestUser,
+} from "../helpers/supabase-db";
 
 // Expected values are literals from the contract (Risk #2): a failed save must not leave partial data.
 const onePointPlan = (name: string) => ({
@@ -8,21 +16,28 @@ const onePointPlan = (name: string) => ({
   days: [{ day_number: 1, points: [{ name }, { name: "Ribeira" }] }],
 });
 
-let user: TestUser | undefined;
-
-afterEach(async () => {
-  await user?.cleanup();
-  user = undefined;
-});
-
 async function errorBody(response: Response) {
   return (await response.json()) as { error: string };
 }
 
 describe("POST /api/trips mid-write failures", () => {
-  it("a database rejection of the points insert leaves 0 trips and 0 points", async () => {
+  // One shared user (fewer sign-ups, see the local auth rate limit); the failing-fetch test needs its own client.
+  let user: TestUser;
+
+  beforeAll(async () => {
     user = await createTestUser();
-    const route = await loadSaveRoute(() => user?.client);
+  });
+
+  afterEach(async () => {
+    await deleteTripsOf(user.id);
+  });
+
+  afterAll(async () => {
+    await user.cleanup();
+  });
+
+  it("a database rejection of the points insert leaves 0 trips and 0 points", async () => {
+    const route = await loadSaveRoute(() => user.client);
 
     // zod accepts any non-empty string; Postgres `text` rejects the NUL character.
     const response = await callSave(route, { user: { id: user.id }, body: onePointPlan("Bad\u0000Name") });
@@ -37,7 +52,6 @@ describe("POST /api/trips mid-write failures", () => {
   // cleanup). Once it becomes a single RPC/transaction, flip these two tests to expect 0 trips.
   // See research.md and the "Phase 2" notes in context/foundation/test-plan.md §6.6.
   it("KNOWN GAP: an exception after the trip insert leaves an orphan trip (1 trip, 0 points)", async () => {
-    user = await createTestUser();
     const real = user.client;
     // Client-level throw: from("trip_points") explodes, so the route reaches its catch block, which has no cleanup.
     const throwing = new Proxy(real, {
@@ -78,14 +92,18 @@ describe("POST /api/trips mid-write failures", () => {
       }
       return fetch(input, init);
     };
-    user = await createTestUser({ fetch: failing });
-    const route = await loadSaveRoute(() => user?.client);
+    const failingUser = await createTestUser({ fetch: failing });
+    try {
+      const route = await loadSaveRoute(() => failingUser.client);
 
-    const response = await callSave(route, { user: { id: user.id }, body: onePointPlan("Livraria Lello") });
+      const response = await callSave(route, { user: { id: failingUser.id }, body: onePointPlan("Livraria Lello") });
 
-    expect(response.status).toBe(500);
-    expect((await errorBody(response)).error).toBe("save_failed");
-    expect(await readTrips(user.id)).toHaveLength(1);
-    expect(await readPoints(user.id)).toHaveLength(0);
+      expect(response.status).toBe(500);
+      expect((await errorBody(response)).error).toBe("save_failed");
+      expect(await readTrips(failingUser.id)).toHaveLength(1);
+      expect(await readPoints(failingUser.id)).toHaveLength(0);
+    } finally {
+      await failingUser.cleanup();
+    }
   });
 });
