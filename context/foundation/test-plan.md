@@ -6,7 +6,7 @@
 >
 > Refresh: re-run `/10x-test-plan --refresh` when stale (see §8).
 >
-> Last updated: 2026-11-26 (Phase 2 shipped)
+> Last updated: 2026-11-26 (Phase 3 shipped)
 
 ## 1. Strategy
 
@@ -19,9 +19,9 @@ Tests follow three non-negotiable principles for this project:
 2. **User concerns are first-class evidence.** Risks anchored in "the team
    is worried about X, and the failure would surface somewhere in <area>"
    carry the same weight as PRD lines or hot-spot data.
-3. **Risks are scenarios, not code locations.** This plan documents *what
-   could fail* and *why we believe it's likely* — drawn from documents,
-   interview, and codebase *signal* (churn, structure, test base). It does
+3. **Risks are scenarios, not code locations.** This plan documents _what
+   could fail_ and _why we believe it's likely_ — drawn from documents,
+   interview, and codebase _signal_ (churn, structure, test base). It does
    NOT claim to know which line owns the failure. That knowledge is
    produced by `/10x-research` during each rollout phase. If the plan and
    research disagree about where the failure lives, research is the
@@ -39,14 +39,14 @@ The top failure scenarios this project must protect against, ordered by
 risk = impact × likelihood. The Source column cites the evidence that
 surfaced each risk, never a code location.
 
-| # | Risk (failure scenario) | Impact | Likelihood | Source (evidence — not anchor) |
-|---|-------------------------|--------|------------|--------------------------------|
-| 1 | Gemini is unavailable, returns "busy", an empty or malformed JSON, and the user sees a silent failure or an empty plan | High | High | interview Q1, interview Q2 (early "busy" responses), PRD FR-003, PRD guardrail "visible feedback while waiting" |
-| 2 | An accepted plan is not saved to the database, is saved partially, or is overwritten | High | Medium | interview Q1, PRD guardrail "never silently lost or overwritten", PRD US-01 |
-| 3 | A user sees or modifies another user's trips (ownership not enforced) | High | Medium | interview Q1, PRD guardrail "data isolation", hot-spot dir `src/pages/api` (5 commits/30d) |
-| 4 | An unauthenticated user reaches protected routes, or a signed-in user is wrongly logged out | High | Medium | PRD FR-001, hot-spot `src/middleware.ts` (3 commits/30d), hot-spot dir `src/components/auth` (18 commits/30d — churn caused by returning to the project, not by a problem area; interview Q3) |
-| 5 | Free-text city input reaches the AI prompt without server-side validation, and the number of Gemini calls is not limited (abuse, cost) | Medium | Medium | PRD FR-002 (free text), tech-stack `has_ai: true` |
-| 6 | Secrets (Gemini key, Supabase keys) or personal data leak into logs, error bodies or the frontend bundle | High | Low | tech-stack (server-only secrets), PRD FR-001 |
+| #   | Risk (failure scenario)                                                                                                                | Impact | Likelihood | Source (evidence — not anchor)                                                                                                                                                                |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------- | ------ | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Gemini is unavailable, returns "busy", an empty or malformed JSON, and the user sees a silent failure or an empty plan                 | High   | High       | interview Q1, interview Q2 (early "busy" responses), PRD FR-003, PRD guardrail "visible feedback while waiting"                                                                               |
+| 2   | An accepted plan is not saved to the database, is saved partially, or is overwritten                                                   | High   | Medium     | interview Q1, PRD guardrail "never silently lost or overwritten", PRD US-01                                                                                                                   |
+| 3   | A user sees or modifies another user's trips (ownership not enforced)                                                                  | High   | Medium     | interview Q1, PRD guardrail "data isolation", hot-spot dir `src/pages/api` (5 commits/30d)                                                                                                    |
+| 4   | An unauthenticated user reaches protected routes, or a signed-in user is wrongly logged out                                            | High   | Medium     | PRD FR-001, hot-spot `src/middleware.ts` (3 commits/30d), hot-spot dir `src/components/auth` (18 commits/30d — churn caused by returning to the project, not by a problem area; interview Q3) |
+| 5   | Free-text city input reaches the AI prompt without server-side validation, and the number of Gemini calls is not limited (abuse, cost) | Medium | Medium     | PRD FR-002 (free text), tech-stack `has_ai: true`                                                                                                                                             |
+| 6   | Secrets (Gemini key, Supabase keys) or personal data leak into logs, error bodies or the frontend bundle                               | High   | Low        | tech-stack (server-only secrets), PRD FR-001                                                                                                                                                  |
 
 Interview Q3 also shows a general lack of confidence on every change, verified
 today only by manual checks — a project-wide absence of a safety net, not a
@@ -54,14 +54,14 @@ single area.
 
 ### Risk Response Guidance
 
-| Risk | What would prove protection | Must challenge | Context `/10x-research` must ground | Likely cheapest layer | Anti-pattern to avoid |
-|------|-----------------------------|----------------|--------------------------------------|-----------------------|-----------------------|
-| #1 | On "busy", empty and malformed Gemini responses the user gets a clear error or a valid plan after retry, and nothing is persisted | "It works after a few retries" does not mean retry exhaustion is handled | Gemini call boundary, retry policy, response-shape validation, error translation to the client | integration with a stubbed Gemini client | A stub that always returns valid JSON (happy path only) |
-| #2 | After acceptance the plan is in the database with the right number of days and points, and a mid-write failure leaves no partial data | "HTTP 200" does not mean rows exist | Save path, transactionality, Supabase error handling, what "overwrite" means here | integration against local Supabase | Expected values copied from production code (oracle problem) |
-| #3 | User B cannot read, change or delete user A's plan, even knowing its identifier | "Signed in" does not mean "owner" | RLS policies, API routes touching trips, how the user id reaches queries | integration against local Supabase with two accounts | A test with only one account |
-| #4 | No session means redirect from protected routes; a valid session is not rejected | A green sign-in smoke does not prove route protection | Protected-route list, session handling in middleware | extend existing `smoke`; integration if cheaper | A test that mirrors the route list from code |
-| #5 | Oversized or odd city input is rejected server-side; excess Gemini calls are limited | Client-side form validation does not replace server validation | Server input schema, any call-rate limit | unit/integration on the route | Testing client-side validation only |
-| #6 | The built bundle and error responses contain no secrets | "Secrets live in server-only env" does not prove they never leak | Env configuration, error body content, bundle output | bundle scan in CI | Manual "I looked, there's nothing" |
+| Risk | What would prove protection                                                                                                           | Must challenge                                                           | Context `/10x-research` must ground                                                            | Likely cheapest layer                                | Anti-pattern to avoid                                        |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------- | ---------------------------------------------------- | ------------------------------------------------------------ |
+| #1   | On "busy", empty and malformed Gemini responses the user gets a clear error or a valid plan after retry, and nothing is persisted     | "It works after a few retries" does not mean retry exhaustion is handled | Gemini call boundary, retry policy, response-shape validation, error translation to the client | integration with a stubbed Gemini client             | A stub that always returns valid JSON (happy path only)      |
+| #2   | After acceptance the plan is in the database with the right number of days and points, and a mid-write failure leaves no partial data | "HTTP 200" does not mean rows exist                                      | Save path, transactionality, Supabase error handling, what "overwrite" means here              | integration against local Supabase                   | Expected values copied from production code (oracle problem) |
+| #3   | User B cannot read, change or delete user A's plan, even knowing its identifier                                                       | "Signed in" does not mean "owner"                                        | RLS policies, API routes touching trips, how the user id reaches queries                       | integration against local Supabase with two accounts | A test with only one account                                 |
+| #4   | No session means redirect from protected routes; a valid session is not rejected                                                      | A green sign-in smoke does not prove route protection                    | Protected-route list, session handling in middleware                                           | extend existing `smoke`; integration if cheaper      | A test that mirrors the route list from code                 |
+| #5   | Oversized or odd city input is rejected server-side; excess Gemini calls are limited                                                  | Client-side form validation does not replace server validation           | Server input schema, any call-rate limit                                                       | unit/integration on the route                        | Testing client-side validation only                          |
+| #6   | The built bundle and error responses contain no secrets                                                                               | "Secrets live in server-only env" does not prove they never leak         | Env configuration, error body content, bundle output                                           | bundle scan in CI                                    | Manual "I looked, there's nothing"                           |
 
 ## 3. Phased Rollout
 
@@ -69,12 +69,12 @@ Each row is a discrete rollout phase that will open its own change folder
 via `/10x-new`. Status moves left-to-right through the values below; the
 orchestrator updates Status as artifacts appear on disk.
 
-| # | Phase name | Goal (one line) | Risks covered | Test types | Status | Change folder |
-|---|------------|-----------------|---------------|------------|--------|---------------|
-| 1 | Test runner + Gemini boundary | Set up the test runner; prove Gemini failures end in a clear error, not a silent break | #1 | integration (stubbed Gemini client) | complete | context/changes/testing-gemini-boundary/ |
-| 2 | Plan persistence | Prove an accepted plan lands in the database whole and is never overwritten | #2 | integration (local Supabase) | complete | context/changes/testing-plan-persistence/ |
-| 3 | Data isolation, auth and abuse | Prove account B cannot touch account A's plans, routes are protected, input is validated | #3, #4, #5 | integration, extended smoke | not started | — |
-| 4 | Quality-gates wiring | Lock the floor: tests in CI and pre-commit, secret check on the bundle | #6 + hardening of #1–#5 | gates | not started | — |
+| #   | Phase name                     | Goal (one line)                                                                          | Risks covered           | Test types                          | Status      | Change folder                                      |
+| --- | ------------------------------ | ---------------------------------------------------------------------------------------- | ----------------------- | ----------------------------------- | ----------- | -------------------------------------------------- |
+| 1   | Test runner + Gemini boundary  | Set up the test runner; prove Gemini failures end in a clear error, not a silent break   | #1                      | integration (stubbed Gemini client) | complete    | context/changes/testing-gemini-boundary/           |
+| 2   | Plan persistence               | Prove an accepted plan lands in the database whole and is never overwritten              | #2                      | integration (local Supabase)        | complete    | context/changes/testing-plan-persistence/          |
+| 3   | Data isolation, auth and abuse | Prove account B cannot touch account A's plans, routes are protected, input is validated | #3, #4, #5              | integration, extended smoke         | complete    | context/changes/testing-data-isolation-auth-abuse/ |
+| 4   | Quality-gates wiring           | Lock the floor: tests in CI and pre-commit, secret check on the bundle                   | #6 + hardening of #1–#5 | gates                               | not started | —                                                  |
 
 An AI-native layer is deliberately not included: deterministic tests give
 enough signal for these risks, and a vision model would add none.
@@ -85,16 +85,17 @@ Detected state: Vitest suite in `tests/` (rollout Phase 1) plus `npm run smoke`
 (sign-in flow, `scripts/smoke.mjs`). The `.claude/skills/*` tests do not cover
 the application.
 
-| Layer | Tool | Version | Notes |
-|-------|------|---------|-------|
-| unit + integration | Vitest (`npm test`) | 5.1.1 | Plain Node, `vitest.config.ts`, files in `tests/**/*.test.ts`. No workerd pool: logic under test does not need it |
-| API mocking | `vi.stubGlobal("fetch")` via `tests/helpers/gemini-stub.ts` | — | Only at the Gemini network edge; no msw |
-| database integration | Vitest + local Supabase (`npm run test:db`) | 5.1.1 | Needs Docker and `npx supabase start`. `vitest.db.config.ts`, files in `tests/db/**`, excluded from `npm test`. Runs in the CI `smoke` job |
-| e2e | none yet | — | Not planned; integration and `smoke` are cheaper |
-| smoke | `scripts/smoke.mjs` (`npm run smoke`) | — | Auth flow only |
-| lint | ESLint + `lint:ui` | — | Pre-commit via husky + lint-staged |
+| Layer                | Tool                                                        | Version | Notes                                                                                                                                           |
+| -------------------- | ----------------------------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| unit + integration   | Vitest (`npm test`)                                         | 5.1.1   | Plain Node, `vitest.config.ts`, files in `tests/**/*.test.ts`. No workerd pool: logic under test does not need it                               |
+| API mocking          | `vi.stubGlobal("fetch")` via `tests/helpers/gemini-stub.ts` | —       | Only at the Gemini network edge; no msw                                                                                                         |
+| database integration | Vitest + local Supabase (`npm run test:db`)                 | 5.1.1   | Needs Docker and `npx supabase start`. `vitest.db.config.ts`, files in `tests/db/**`, excluded from `npm test`. Runs in the CI `smoke` job      |
+| e2e                  | none yet                                                    | —       | Not planned; integration and `smoke` are cheaper                                                                                                |
+| smoke                | `scripts/smoke.mjs` (`npm run smoke`)                       | —       | Auth flow plus route protection: anonymous denial across the API surface, encoded/odd path variants, garbage session cookie, dev-only route 404 |
+| lint                 | ESLint + `lint:ui`                                          | —       | Pre-commit via husky + lint-staged                                                                                                              |
 
 **Stack grounding tools (current session):**
+
 - Docs: none (Context7 / framework docs MCP not available in current session); checked: 2026-11-18
 - Search: none (Exa.ai not available in current session); checked: 2026-11-18
 - Runtime/browser: built-in browser pane (Claude_Browser) — not used; checked: 2026-11-18
@@ -102,16 +103,16 @@ the application.
 
 ## 5. Quality Gates
 
-| Gate | Where | Required? | Catches |
-|------|-------|-----------|---------|
-| lint + typecheck | local + CI | required (already wired) | syntactic / type drift |
-| UI literal scan (`lint:ui`) | pre-commit | required (already wired) | design-token violations |
-| auth smoke (`npm run smoke`) | CI | required (already wired) | broken sign-in flow |
-| unit + integration (`npm test`) | local + CI (`ci` job) | required (wired in §3 Phase 1) | logic regressions |
-| persistence tests (`npm run test:db`) | CI (`smoke` job) | required (wired in §3 Phase 2) | lost or partial plans, overwrite |
-| data isolation tests | CI | required after §3 Phase 3 | cross-user access |
-| tests in pre-commit | local | recommended after §3 Phase 4 | regressions before commit |
-| bundle secret scan | CI | required after §3 Phase 4 | secret leakage |
+| Gate                                                                         | Where                 | Required?                      | Catches                                                   |
+| ---------------------------------------------------------------------------- | --------------------- | ------------------------------ | --------------------------------------------------------- |
+| lint + typecheck                                                             | local + CI            | required (already wired)       | syntactic / type drift                                    |
+| UI literal scan (`lint:ui`)                                                  | pre-commit            | required (already wired)       | design-token violations                                   |
+| auth + route-protection smoke (`npm run smoke`)                              | CI                    | required (already wired)       | broken sign-in flow, anonymous access to protected routes |
+| unit + integration (`npm test`)                                              | local + CI (`ci` job) | required (wired in §3 Phase 1) | logic regressions                                         |
+| persistence tests (`npm run test:db`)                                        | CI (`smoke` job)      | required (wired in §3 Phase 2) | lost or partial plans, overwrite                          |
+| data isolation tests (`npm run test:db`, `tests/db/trips-isolation.test.ts`) | CI (`smoke` job)      | required (wired in §3 Phase 3) | cross-user access, loosened RLS policy                    |
+| tests in pre-commit                                                          | local                 | recommended after §3 Phase 4   | regressions before commit                                 |
+| bundle secret scan                                                           | CI                    | required after §3 Phase 4      | secret leakage                                            |
 
 ## 6. Cookbook Patterns
 
@@ -141,7 +142,13 @@ the relevant rollout phase ships; before that, it reads "TBD".
 
 ### 6.4 Adding a test for a new API endpoint
 
-- TBD — see §3 Phase 3 (ownership/authorization pattern with two accounts).
+- Ownership/authorization pattern: `tests/db/trips-isolation.test.ts` (run with `npm run test:db`).
+  - Create user A and user B once in `beforeAll` with `createTestUser()` (keeps sign-ups under the local auth rate limit); seed A's rows with `adminClient()` in `beforeEach`; clear with `deleteTripsOf()` in `afterEach`; `cleanup()` both in `afterAll`.
+  - Test RLS with the user's OWN client (`b.client.from("trips")...`), never through the route: `GET /api/trips` also filters `.eq("user_id")` and would pass with RLS dropped. Use `anonClient()` for the no-session case.
+  - Do not chain `.select()` on foreign insert/update tests: RETURNING also runs the select policy and masks a loosened insert/update policy.
+  - Oracle: an independent service-role read (`readTrips`/`readPoints`) proving A's rows are unchanged. Always keep a positive control (A can read/update own row) so negative results are not a broken harness.
+  - For route-level checks use `loadTripsRoutes(() => user.client)`, `callSave()` and `callList()`.
+  - Route protection (middleware) is probed in `scripts/smoke.mjs` against the real server, from the product contract (`/trips`, `/api/trips`, `/api/trips/generate`), not by mirroring `PROTECTED_ROUTES`.
 
 ### 6.5 Adding a test for AI-response handling
 
@@ -169,6 +176,16 @@ the relevant rollout phase ships; before that, it reads "TBD".
 - `postgrest-js` turns a rejected `fetch` into an `{ error }` result instead of throwing, so a failing `fetch` reaches the error branch, not `catch`. To reach `catch`, wrap the client in a Proxy whose `from("trip_points")` throws.
 - There is no overwrite path in code: a second accept creates a second independent trip. The test pins that, so a future upsert/replace semantics fails it.
 
+**Phase 3 — Data isolation, auth and abuse** (`context/changes/testing-data-isolation-auth-abuse/`)
+
+- RLS error shape (local Supabase): a foreign INSERT (point under A's trip, trip owned by A, update of `user_id`/`trip_id`) is rejected with Postgres code 42501; foreign SELECT/UPDATE/DELETE return an empty result, not an error. Anon insert is rejected; anon select returns no rows or a permission error.
+- Policies overlap: for UPDATE, Postgres also applies the SELECT policy to the new row. Loosening `trip_points_update_own` alone changes no test result (`trip_points_select_own` still blocks); loosening select + update together fails 3 tests. Loosening `trips_select_own` fails the read test.
+- Path probes (production preview, anonymous): `/trips/`, `/%74rips`, `//trips` → 302 `/auth/signin`; `/api/trips/`, `/api/%74rips`, `/api/trips//generate` → 401; `/dev/kitchen-sink` and `/%64ev/kitchen-sink` → 404; malformed `/%E0%A4%A` → 404 (never 500). No bypass found, so `src/middleware.ts` was not changed. `/trips/.` is not probed (fetch normalizes it to `/trips/`).
+- A garbage `sb-*-auth-token` cookie is treated as anonymous (302 on `/trips`, 401 on `/api/trips`).
+- `/api/*` protection is two layers: middleware and an in-route `locals.user` check. Removing `/api/trips` from `PROTECTED_ROUTES` fails no smoke step (the route still answers 401); removing `/trips` fails 5.
+- `city` contract pinned on `/api/trips/generate`: trim, 1..100 chars, string only; bad body shapes → 400 `invalid_input`. ACCEPTED TODAY (current behavior, not endorsement): newline and `"""` in `city` reach Gemini inside the prompt. Tightening validation should flip those two tests.
+- KNOWN GAP: no Gemini call-rate limit. `tests/api/trips-generate.test.ts` pins 10 sequential requests → 10 × 200 and 10 Gemini fetches. When the limiter lands (archived F4, `context/archive/2026-09-26-generate-and-save-trip-plan/follow-ups/review-fixes.md`), flip it to assert 429 and fewer fetches.
+
 ## 7. What We Deliberately Don't Test
 
 - **UI appearance and styling** — visual state is already guarded by
@@ -180,7 +197,7 @@ the relevant rollout phase ships; before that, it reads "TBD".
 
 ## 8. Freshness Ledger
 
-- Strategy (§1–§5) last reviewed: 2026-11-18
+- Strategy (§1–§5) last reviewed: 2026-11-26 (Phase 3 shipped: rows 3 and §4/§5 updated)
 - Stack versions last verified: 2026-11-18
 - AI-native tool references last verified: 2026-11-18 (none used)
 

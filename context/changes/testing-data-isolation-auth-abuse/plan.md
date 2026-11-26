@@ -296,23 +296,23 @@ None. No schema or data changes.
 
 #### Automated
 
-- [x] 3.1 Build succeeds: `npm run build`
-- [x] 3.2 Smoke passes against the production preview with local Supabase: `npm run build` then `npm run preview -- --port 4321` and `npm run smoke`
-- [x] 3.3 Linting passes: `npm run lint`
-- [x] 3.4 Tests still pass: `npm test` and `npm run test:db`
+- [x] 3.1 Build succeeds: `npm run build` — 3f5e474
+- [x] 3.2 Smoke passes against the production preview with local Supabase: `npm run build` then `npm run preview -- --port 4321` and `npm run smoke` — 3f5e474
+- [x] 3.3 Linting passes: `npm run lint` — 3f5e474
+- [x] 3.4 Tests still pass: `npm test` and `npm run test:db` — 3f5e474
 
 #### Manual
 
-- [x] 3.5 Outcome of each path variant is recorded (bypass or not) in the phase note and test-plan §6.6
-- [x] 3.6 If the middleware was changed, the diff is small and signed-in and sign-out flows still behave as before in a browser
+- [x] 3.5 Outcome of each path variant is recorded (bypass or not) in the phase note and test-plan §6.6 — 3f5e474
+- [x] 3.6 If the middleware was changed, the diff is small and signed-in and sign-out flows still behave as before in a browser — 3f5e474
 
 ### Phase 4: Documentation and gates
 
 #### Automated
 
-- [ ] 4.1 Formatting clean: `npx prettier --check context/foundation/test-plan.md`
-- [ ] 4.2 Full suites pass: `npm test` and `npm run test:db`
+- [x] 4.1 Formatting clean: `npx prettier --check context/foundation/test-plan.md`
+- [x] 4.2 Full suites pass: `npm test` and `npm run test:db`
 
 #### Manual
 
-- [ ] 4.3 Cookbook §6.4 is enough for a newcomer to write a new two-account test without reading the code
+- [x] 4.3 Cookbook §6.4 is enough for a newcomer to write a new two-account test without reading the code
