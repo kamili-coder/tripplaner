@@ -278,7 +278,7 @@ None. Old bookmarked or in-flight links with message text in `?error=` simply re
 
 #### Manual
 
-- [ ] 1.4 The message table reads naturally and says nothing that confirms whether an account exists
+- [x] 1.4 The message table reads naturally and says nothing that confirms whether an account exists
 
 ### Phase 2: API routes redirect with codes
 
@@ -307,7 +307,7 @@ None. Old bookmarked or in-flight links with message text in `?error=` simply re
 
 #### Manual
 
-- [ ] 3.6 `/dev/kitchen-sink` shows the sign-in and sign-up server-error states with the fixed messages
+- [x] 3.6 `/dev/kitchen-sink` shows the sign-in and sign-up server-error states with the fixed messages
 - [x] 3.7 Opening `/auth/signin?error=Your%20account%20is%20locked` shows only the generic message, not that text
 - [x] 3.8 Opening `/auth/signin` and `/auth/signup` with no `?error=` shows no alert
-- [ ] 3.9 A real wrong-password sign-in shows "Invalid email or password."
+- [x] 3.9 A real wrong-password sign-in shows "Invalid email or password."
