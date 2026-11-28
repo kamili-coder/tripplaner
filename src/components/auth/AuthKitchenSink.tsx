@@ -2,6 +2,7 @@ import React from "react";
 import SignInForm from "@/components/auth/SignInForm";
 import SignUpForm from "@/components/auth/SignUpForm";
 import { Cell, Section } from "@/components/trips/KitchenSink";
+import { authErrorMessage } from "@/lib/auth-errors";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 // Fixtures only: every form runs in `demo` mode, so submitting never posts or navigates.
@@ -55,7 +56,7 @@ export default function AuthKitchenSink() {
             <SignInForm
               demo
               initialValues={{ email: EMAIL, password: PASSWORD }}
-              serverError="Invalid login credentials"
+              serverError={authErrorMessage("invalid_credentials")}
             />
           </AuthFrame>
         </Cell>
@@ -100,7 +101,7 @@ export default function AuthKitchenSink() {
             <SignUpForm
               demo
               initialValues={{ email: EMAIL, password: PASSWORD, confirmPassword: PASSWORD }}
-              serverError="User already registered"
+              serverError={authErrorMessage("signup_failed")}
             />
           </AuthFrame>
         </Cell>

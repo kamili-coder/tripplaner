@@ -34,7 +34,7 @@ async function request(path, { method = "GET", form, json, cookie } = {}) {
     body: json !== undefined ? JSON.stringify(json) : form ? new URLSearchParams(form).toString() : undefined,
   });
   storeCookies(response);
-  return { status: response.status, location: response.headers.get("location") ?? "" };
+  return { status: response.status, location: response.headers.get("location") ?? "", body: await response.text() };
 }
 
 // Expectation for "anonymous request never reaches protected content": a redirect to sign-in, 401 or 404 — never 200.
@@ -47,6 +47,9 @@ function garbageSessionCookie() {
   if (names.length === 0) throw new Error("no sb-*-auth-token cookie in the jar; sign in before this step");
   return names.map((name) => `${name}=garbage`).join("; ");
 }
+
+const CRAFTED_ERROR = "Your account is locked, call 555-0100";
+const GENERIC_ERROR = "Something went wrong. Please try again.";
 
 const steps = [
   ["home redirects anonymous user to sign-in", () => request("/"), { status: 302, location: "/auth/signin" }],
@@ -82,6 +85,24 @@ const steps = [
     { status: 404 },
   ],
   ["malformed percent path does not 500 (anonymous)", () => request("/%E0%A4%A"), { notStatus: 500 }],
+  // ?error= carries a code, never text: a crafted value must not be reflected, a known code shows its fixed message.
+  ...["signin", "signup"].flatMap((page) => [
+    [
+      `${page} page does not reflect crafted ?error= text`,
+      () => request(`/auth/${page}?error=${encodeURIComponent(CRAFTED_ERROR)}`),
+      { status: 200, bodyExcludes: CRAFTED_ERROR, bodyIncludes: GENERIC_ERROR },
+    ],
+    [
+      `${page} page shows no alert without ?error=`,
+      () => request(`/auth/${page}`),
+      { status: 200, bodyExcludes: GENERIC_ERROR },
+    ],
+  ]),
+  [
+    "signin page maps a known ?error= code to its fixed message",
+    () => request("/auth/signin?error=invalid_credentials"),
+    { status: 200, bodyIncludes: "Invalid email or password." },
+  ],
   [
     "signup rejects invalid email",
     () => request("/api/auth/signup", { method: "POST", form: { email: "not-an-email", password } }),
@@ -145,13 +166,17 @@ const steps = [
 let failed = 0;
 for (const [name, run, expected] of steps) {
   const actual = await run();
-  const ok = expected.statusIn
+  const statusOk = expected.statusIn
     ? expected.statusIn.includes(actual.status) &&
       !(expected.signinIfFound && actual.status === 302 && !actual.location.startsWith("/auth/signin"))
     : expected.notStatus !== undefined
       ? actual.status !== expected.notStatus
       : actual.status === expected.status &&
         (expected.location === undefined || actual.location.startsWith(expected.location));
+  const bodyOk =
+    (expected.bodyIncludes === undefined || actual.body.includes(expected.bodyIncludes)) &&
+    (expected.bodyExcludes === undefined || !actual.body.includes(expected.bodyExcludes));
+  const ok = statusOk && bodyOk;
   console.log(`${ok ? "PASS" : "FAIL"}  ${name}  -> ${actual.status} ${actual.location}`);
   if (!ok) {
     failed++;
@@ -161,6 +186,9 @@ for (const [name, run, expected] of steps) {
         ? `not ${expected.notStatus}`
         : `${expected.status} ${expected.location ?? ""}`;
     console.log(`      expected ${want}`);
+    if (!bodyOk) {
+      console.log(`      body must include ${expected.bodyIncludes} and exclude ${expected.bodyExcludes}`);
+    }
   }
 }
 
